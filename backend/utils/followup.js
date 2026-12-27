@@ -20,6 +20,12 @@ function localDate(d) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+// Date joined (set by staff), else the day the profile was created
+function joinedOn(m) {
+    if (m.date_joined) return String(m.date_joined).slice(0, 10)
+    return m.createdAt ? localDate(m.createdAt) : null
+}
+
 function httpError(message, status = 400) {
     return Object.assign(new Error(message), { status, expose: true })
 }
@@ -68,7 +74,7 @@ async function findAbsentees(config) {
 
     const members = await db.member.findAll({ order: [['name', 'ASC']] })
     const candidates = members.filter(m =>
-        !presentIds.has(m.id) && m.createdAt && localDate(m.createdAt) <= oldestDate
+        !presentIds.has(m.id) && joinedOn(m) && joinedOn(m) <= oldestDate
     )
     if (!candidates.length) return { sessions, absentees: [] }
 

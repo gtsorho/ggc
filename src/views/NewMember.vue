@@ -70,6 +70,19 @@
                     <label for="inputName4" class="form-label">Profession <span class="text-danger">*</span></label>
                     <input type="text" v-model="member.profession"  class="form-control  form-control-sm" id="inputName4" placeholder="Officer">
                 </div>
+                <div class="col-md-4 my-2">
+                    <label for="nmJoined" class="form-label">When did you join? <span class="text-secondary fw-normal">(optional)</span></label>
+                    <input type="date" v-model="member.date_joined" :max="todayStr()" class="form-control form-control-sm" id="nmJoined">
+                </div>
+                <div class="col-md-6 my-2">
+                    <label for="nmEmName" class="form-label">Emergency contact name <span class="text-secondary fw-normal">(optional)</span></label>
+                    <input type="text" v-model="member.emergency_contact_name" maxlength="100" class="form-control form-control-sm" id="nmEmName" placeholder="e.g. Ama Mensah (sister)">
+                </div>
+                <div class="col-md-6 my-2">
+                    <label for="nmEmPhone" class="form-label">Emergency contact phone <span class="text-secondary fw-normal">(optional)</span></label>
+                    <input type="tel" inputmode="tel" v-model="member.emergency_contact_phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.emergency_contact_phone }" id="nmEmPhone" placeholder="020 xxx xxxx">
+                    <div class="invalid-feedback">{{ phoneErrors.emergency_contact_phone }}</div>
+                </div>
                 <div class="col-md-12 my-2">
                     <label class="form-label">Where do you live? <span class="text-secondary fw-normal">(optional — tap the map)</span></label>
                     <LocationPicker v-model="pin" :key="pickerKey" />
@@ -118,7 +131,8 @@ export default {
             const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
             return {
                 phone: show(this.member.phone) ? phoneError(this.member.phone, true) : '',
-                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : ''
+                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : '',
+                emergency_contact_phone: show(this.member.emergency_contact_phone) ? phoneError(this.member.emergency_contact_phone, false) : ''
             }
         }
     },
@@ -148,12 +162,19 @@ export default {
                 status:'single',
                 ministry:this.defaultMinistry(),
                 department:'N/A',
-                cell:'N/A'
+                cell:'N/A',
+                date_joined:this.todayStr(),
+                emergency_contact_name:null,
+                emergency_contact_phone:null
             }
+        },
+        todayStr(){
+            const d = new Date(), pad = n => String(n).padStart(2, '0')
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
         },
         createMember(){
             this.phoneChecked = true
-            const phoneMsg = this.phoneErrors.phone || this.phoneErrors.phone_two
+            const phoneMsg = this.phoneErrors.phone || this.phoneErrors.phone_two || this.phoneErrors.emergency_contact_phone
             if (phoneMsg) return this.$toast.error(phoneMsg)
             this.saving = true
             // register_device links this phone for automatic attendance check-in

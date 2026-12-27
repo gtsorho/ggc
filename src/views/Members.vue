@@ -66,6 +66,26 @@
                             <label for="inputName4" class="form-label">Profession</label>
                             <input type="text" v-model="member.profession"  class="form-control form-control-sm" id="inputName4" placeholder="Tailor">
                         </div>
+                        <div class="col-md-6 my-2">
+                            <label for="mPortfolio" class="form-label">Portfolio <span class="text-secondary small">(optional)</span></label>
+                            <input type="text" v-model="member.portfolio" maxlength="100" list="portfolioList" class="form-control form-control-sm" id="mPortfolio" placeholder="e.g. Elder, Deacon, Usher">
+                            <datalist id="portfolioList">
+                                <option v-for="p in portfolios" :key="p" :value="p"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-6 my-2">
+                            <label for="mJoined" class="form-label">Date of joining <span class="text-secondary small">(optional)</span></label>
+                            <input type="date" v-model="member.date_joined" :max="todayStr()" class="form-control form-control-sm" id="mJoined">
+                        </div>
+                        <div class="col-md-6 my-2">
+                            <label for="mEmName" class="form-label">Emergency contact name <span class="text-secondary small">(optional)</span></label>
+                            <input type="text" v-model="member.emergency_contact_name" maxlength="100" class="form-control form-control-sm" id="mEmName" placeholder="e.g. Ama Mensah (sister)">
+                        </div>
+                        <div class="col-md-6 my-2">
+                            <label for="mEmPhone" class="form-label">Emergency contact phone <span class="text-secondary small">(optional)</span></label>
+                            <input type="tel" inputmode="tel" v-model="member.emergency_contact_phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.emergency_contact_phone }" id="mEmPhone" placeholder="020 xxx xxxx">
+                            <div class="invalid-feedback">{{ phoneErrors.emergency_contact_phone }}</div>
+                        </div>
                          <div class="col-md-12 d-flex align-items-end justify-content-between my-2 ">
                             <div>
                                 <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" :disabled="saving" @click="createMember()" placeholder="john doe">Save</button>
@@ -90,6 +110,9 @@
                                     <th scope="col">Phone 01</th>
                                     <th scope="col">Phone 02</th>
                                     <th scope="col">Profession</th>
+                                    <th scope="col">Portfolio</th>
+                                    <th scope="col">Joined</th>
+                                    <th scope="col">Emergency contact</th>
                                     <th scope="col">Location</th>
                                     <th scope="col">Ministry</th>
                                     <th scope="col">Dept</th>
@@ -114,6 +137,9 @@
                                 <td>{{member.phone}}</td>
                                 <td>{{member.phone_two}}</td>
                                 <td>{{member.profession}}</td>  
+                                <td>{{member.portfolio}}</td>
+                                <td>{{member.date_joined ? toDateString(member.date_joined) : ''}}</td>
+                                <td>{{[member.emergency_contact_name, member.emergency_contact_phone].filter(Boolean).join(' · ')}}</td>
                                 <td>{{member.location}}</td>  
                                 <td>{{member.ministry}}</td>  
                                 <td>{{member.department}}</td>  
@@ -175,8 +201,13 @@ export default {
             const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
             return {
                 phone: show(this.member.phone) ? phoneError(this.member.phone, true) : '',
-                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : ''
+                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : '',
+                emergency_contact_phone: show(this.member.emergency_contact_phone) ? phoneError(this.member.emergency_contact_phone, false) : ''
             }
+        },
+        // Portfolios already in use, offered as suggestions
+        portfolios() {
+            return [...new Set(this.members.map(m => m.portfolio).filter(Boolean))].sort()
         }
     },
     created(){
@@ -196,7 +227,9 @@ export default {
             }
         },
         assignMember(data){
-            this.member = data
+            // copy so the table row doesn't change before saving; date inputs need YYYY-MM-DD
+            const day = v => v ? String(v).slice(0, 10) : null
+            this.member = { ...data, dob: day(data.dob), date_joined: day(data.date_joined) }
             this.update = true
         },
         getType(index){
@@ -226,13 +259,21 @@ export default {
                 status:'single',
                 ministry:this.defaultMinistry(),
                 department:'N/A',
-                cell:'N/A'
+                cell:'N/A',
+                portfolio:null,
+                date_joined:this.todayStr(),
+                emergency_contact_name:null,
+                emergency_contact_phone:null
             }
+        },
+        todayStr(){
+            const d = new Date(), pad = n => String(n).padStart(2, '0')
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
         },
         // Blocks saving when a phone number is invalid
         phonesValid(){
             this.phoneChecked = true
-            const msg = this.phoneErrors.phone || this.phoneErrors.phone_two
+            const msg = this.phoneErrors.phone || this.phoneErrors.phone_two || this.phoneErrors.emergency_contact_phone
             if (msg) this.$toast.error(msg)
             return !msg
         },

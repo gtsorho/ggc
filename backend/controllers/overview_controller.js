@@ -31,6 +31,15 @@ function daysToBirthday(dob, today) {
     return Math.round((next - today) / 86400000)
 }
 
+// Date joined as a local Date (falls back to when the profile was created)
+function joined(m) {
+    if (m.date_joined) {
+        const [y, mo, d] = String(m.date_joined).slice(0, 10).split('-').map(Number)
+        return new Date(y, mo - 1, d)
+    }
+    return new Date(m.createdAt)
+}
+
 module.exports = {
     async summary(req, res) {
         const now = new Date()
@@ -38,7 +47,7 @@ module.exports = {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
         const members = await db.member.findAll({
-            attributes: ['id', 'name', 'phone', 'dob', 'ministry', 'cell', 'department', 'latitude', 'createdAt'],
+            attributes: ['id', 'name', 'phone', 'dob', 'ministry', 'cell', 'department', 'latitude', 'date_joined', 'createdAt'],
             order: [['createdAt', 'DESC']],
             raw: true
         })
@@ -84,9 +93,9 @@ module.exports = {
         res.json({
             members: {
                 total: members.length,
-                newThisMonth: members.filter(m => new Date(m.createdAt) >= monthStart).length,
+                newThisMonth: members.filter(m => joined(m) >= monthStart).length,
                 mapped: members.filter(m => m.latitude !== null && m.latitude !== undefined).length,
-                recent: members.slice(0, 5).map(m => ({ id: m.id, name: m.name, ministry: m.ministry, createdAt: m.createdAt })),
+                recent: members.slice(0, 5).map(m => ({ id: m.id, name: m.name, ministry: m.ministry, createdAt: m.date_joined || m.createdAt })),
                 byMinistry: countBy(members, 'ministry'),
                 byCell: countBy(members, 'cell'),
                 byDepartment: countBy(members, 'department')

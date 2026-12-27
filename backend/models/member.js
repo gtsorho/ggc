@@ -44,6 +44,25 @@ module.exports = (sequelize, DataTypes) => {
             allowNull:false,
             defaultValue:'N/A'
         },
+        // Optional extra details
+        emergency_contact_name: {
+            type: DataTypes.STRING(100),
+            allowNull: true,
+        },
+        emergency_contact_phone: {
+            type: DataTypes.STRING(20),
+            allowNull: true,
+        },
+        // When they joined the church (defaults to the day they were added)
+        date_joined: {
+            type: DataTypes.DATEONLY,
+            allowNull: true,
+        },
+        // Role in church, e.g. Elder, Deacon, Usher
+        portfolio: {
+            type: DataTypes.STRING(100),
+            allowNull: true,
+        },
         // Map pin for where the member lives (optional)
         latitude: {
             type: DataTypes.DECIMAL(9, 6),

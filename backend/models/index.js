@@ -148,6 +148,11 @@ async function seedDefaults() {
       })
    }
 
+   // Members added before "date joined" existed: use the day they were added
+   const [, meta] = await sequelize.query('UPDATE members SET date_joined = DATE(createdAt) WHERE date_joined IS NULL')
+   const filled = meta && (meta.affectedRows ?? meta.changedRows)
+   if (filled) console.log(`Set date joined for ${filled} existing member(s)`)
+
    if (await db.followup_config.count() === 0) {
       await db.followup_config.create({
          enabled: false,

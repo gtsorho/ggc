@@ -13,6 +13,7 @@ const VARIABLES = {
     ministry: m => m.ministry,
     cell: m => m.cell,
     department: m => m.department,
+    portfolio: m => m.portfolio,
     location: m => m.location,
     church: () => churchName(),
 }

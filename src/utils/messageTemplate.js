@@ -12,6 +12,7 @@ export const VARIABLES = [
   { key: 'ministry', label: 'Ministry', example: 'youth', value: m => m.ministry },
   { key: 'cell', label: 'Cell', example: 'glory chapel', value: m => m.cell },
   { key: 'department', label: 'Department', example: 'music', value: m => m.department },
+  { key: 'portfolio', label: 'Portfolio', example: 'Elder', value: m => m.portfolio },
   { key: 'location', label: 'Location', example: 'Klagon', value: m => m.location },
   { key: 'church', label: 'Church', example: CHURCH.name, value: () => CHURCH.name },
 ]
@@ -21,7 +22,7 @@ const BY_KEY = Object.fromEntries(VARIABLES.map(v => [v.key, v]))
 // Sample member for previews when no real member is selected
 export const SAMPLE_MEMBER = {
   name: 'Joyce Owusu', phone: '0244123456', ministry: 'women',
-  cell: 'kodesh', department: 'music', location: 'Klagon'
+  cell: 'kodesh', department: 'music', portfolio: 'Elder', location: 'Klagon'
 }
 
 export function renderTemplate(body, member) {

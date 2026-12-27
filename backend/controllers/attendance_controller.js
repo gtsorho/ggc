@@ -87,6 +87,8 @@ const memberSchema = Joi.object({
     cell: Joi.string().required(),
     location: Joi.string().trim().required(),
     profession: Joi.string().allow(null, ''),
+    emergency_contact_name: Joi.string().trim().max(100).allow(null, ''),
+    emergency_contact_phone: joiPhone().allow(null, '').label('Emergency contact phone'),
     latitude: Joi.number().min(-90).max(90).allow(null),
     longitude: Joi.number().min(-180).max(180).allow(null)
 })
@@ -179,7 +181,10 @@ module.exports = {
             const member = await db.member.create({
                 ...value,
                 phone_two: value.phone_two || null,
-                profession: value.profession || null
+                profession: value.profession || null,
+                emergency_contact_name: value.emergency_contact_name || null,
+                emergency_contact_phone: value.emergency_contact_phone || null,
+                date_joined: followup.localDate(new Date())
             })
             const deviceToken = await issueDevice(req, res, member.id)
             await recordAttendance(member.id, session.id, 'new_member')

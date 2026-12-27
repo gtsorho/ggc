@@ -10,6 +10,31 @@ const { sendSms } = require('../utils/sms')
 const { joiPhone } = require('../utils/phone')
 
 
+// Optional fields: emergency contact, date joined, portfolio
+const extraFields = () => ({
+    emergency_contact_name: Joi.string().trim().max(100).allow(null, ''),
+    emergency_contact_phone: joiPhone().allow(null, '').label('Emergency contact phone'),
+    date_joined: Joi.date().iso().max('now').allow(null, '')
+        .messages({ 'date.max': 'Date of joining cannot be in the future' }),
+    portfolio: Joi.string().trim().max(100).allow(null, '')
+})
+// Only fields that were sent; '' becomes null
+function extraValues(v) {
+    const out = {}
+    for (const key of ['emergency_contact_name', 'emergency_contact_phone', 'portfolio']) {
+        if (v[key] !== undefined) out[key] = v[key] || null
+    }
+    if (v.date_joined !== undefined) {
+        out.date_joined = v.date_joined ? localDay(new Date(v.date_joined)) : null
+    }
+    return out
+}
+function localDay(d) {
+    const pad = n => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+const today = () => localDay(new Date())
+
 module.exports = {
 
 
@@ -36,6 +61,7 @@ module.exports = {
                 cell: Joi.string().required(),
                 location: Joi.string().required(),
                 profession: Joi.string().allow(null),
+                ...extraFields(),
                 latitude: Joi.number().min(-90).max(90).allow(null),
                 longitude: Joi.number().min(-180).max(180).allow(null)
             })
@@ -58,7 +84,11 @@ module.exports = {
             'department': req.body.department,
             'latitude': req.body.latitude ?? null,
             'longitude': req.body.longitude ?? null,
+            ...extraValues(validate.value),
         }
+        if (!member.date_joined) member.date_joined = today()
+        // Portfolio is set by church staff, not on the public sign-up page
+        if (registerDevice) member.portfolio = null
 
         member = await db.member.create(member)
 
@@ -82,7 +112,8 @@ module.exports = {
                 department: Joi.string().allow(null),
                 cell: Joi.string().allow(null),
                 location: Joi.string().allow(null),
-                profession: Joi.string().allow(null)
+                profession: Joi.string().allow(null),
+                ...extraFields()
             }).unknown(true)
             return schema.validate(member)
         }
@@ -99,7 +130,8 @@ module.exports = {
             'profession': req.body.profession,
             'ministry': req.body.ministry,
             'cell': req.body.cell,
-            'department': req.body.department
+            'department': req.body.department,
+            ...extraValues(validate.value)
         }
 
         member = await db.member.update(member, {
@@ -151,6 +183,8 @@ module.exports = {
                 { ministry: { [Op.like]: `%${searchValue}%` } },
                 { location: { [Op.like]: `%${searchValue}%` } },
                 { profession: { [Op.like]: `%${searchValue}%` } },
+                { portfolio: { [Op.like]: `%${searchValue}%` } },
+                { emergency_contact_name: { [Op.like]: `%${searchValue}%` } },
                 // Add more columns as needed
               ]
           }

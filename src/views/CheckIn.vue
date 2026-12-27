@@ -162,6 +162,16 @@
             <label for="prof" class="form-label">Profession <span class="text-secondary fw-normal">(optional)</span></label>
             <input id="prof" v-model="member.profession" type="text" class="form-control">
           </div>
+          <div class="col-md-6">
+            <label for="emName" class="form-label">Emergency contact name <span class="text-secondary fw-normal">(optional)</span></label>
+            <input id="emName" v-model="member.emergency_contact_name" type="text" maxlength="100" class="form-control" placeholder="e.g. Ama Mensah (sister)">
+          </div>
+          <div class="col-md-6">
+            <label for="emPhone" class="form-label">Emergency contact phone <span class="text-secondary fw-normal">(optional)</span></label>
+            <input id="emPhone" v-model="member.emergency_contact_phone" type="tel" inputmode="tel" class="form-control"
+                   :class="{ 'is-invalid': regPhoneErrors.emergency_contact_phone }">
+            <div class="invalid-feedback">{{ regPhoneErrors.emergency_contact_phone }}</div>
+          </div>
           <div class="col-12">
             <label class="form-label">Where do you live? <span class="text-secondary fw-normal">(optional)</span></label>
             <LocationPicker v-model="pin" at-church />
@@ -220,7 +230,9 @@ export default {
         ministry: 'youth',
         department: 'N/A',
         cell: 'N/A',
-        profession: ''
+        profession: '',
+        emergency_contact_name: '',
+        emergency_contact_phone: ''
       }
     }
   },
@@ -238,7 +250,8 @@ export default {
       const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
       return {
         phone: show(this.member.phone) ? phoneError(this.member.phone, true) : '',
-        phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : ''
+        phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : '',
+        emergency_contact_phone: show(this.member.emergency_contact_phone) ? phoneError(this.member.emergency_contact_phone, false) : ''
       }
     }
   },
@@ -303,7 +316,7 @@ export default {
 
     async register() {
       this.phoneChecked = true
-      const phoneMsg = this.regPhoneErrors.phone || this.regPhoneErrors.phone_two
+      const phoneMsg = this.regPhoneErrors.phone || this.regPhoneErrors.phone_two || this.regPhoneErrors.emergency_contact_phone
       if (phoneMsg) {
         this.message = phoneMsg
         return
