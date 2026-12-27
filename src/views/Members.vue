@@ -1,14 +1,17 @@
 <template >
-    <div class="container  mt-4">
-        <div class=" container d-flex justify-content-start">     
-        <ul class="pagination border-1 border-secondary">
-            <li class="page-item mx-0" v-for="(item, index) in menuItems" :key="index" :class="{ active: activeIndex === index }" ><a class="page-link" href="#" @click="setActive(index)"><i class="fa fa-home "></i> <small>{{ item }}</small>  </a></li>
-        </ul> 
-    </div>
-        <div class="row  p-2">
-            <div class=" col mx-2 ">
-                <div class="container " v-if="activeIndex == 0">
-                    <div class="row shadow-lg needs-validation cardBg py-4" >
+    <div class="container-fluid px-0">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div class="seg-tabs" role="tablist">
+                <button v-for="(item, index) in menuItems" :key="index" type="button" role="tab" class="seg-tab" :class="{ active: activeIndex === index }" :aria-selected="activeIndex === index" @click="setActive(index)">
+                    <i class="bi" :class="['bi-person-plus', 'bi-people', 'bi-chat-dots'][index]"></i> {{ item }}
+                </button>
+            </div>
+            <span class="chip chip-info" v-if="activeIndex !== 0"><i class="bi bi-check2-square"></i> {{selectedItems.length}} selected · {{members.length}} members</span>
+        </div>
+        <div class="row">
+            <div class="col">
+                <div v-if="activeIndex == 0">
+                    <div class="row needs-validation cardBg mx-0 p-3 p-md-4" >
                         <div class="col-md-6">
                             <label for="inputName4" class="form-label">Name</label>
                             <input type="text" required v-model="member.name"  class="form-control form-control-sm" id="inputName4" placeholder="john doe">
@@ -51,11 +54,13 @@
                         </div>
                          <div class="col-md-6 my-2">
                             <label for="inputName4" class="form-label">Phone 01</label>
-                            <input type="text" required v-model="member.phone" class="form-control form-control-sm" id="inputName4" placeholder="024 xxx xxxx">
+                            <input type="tel" inputmode="tel" required v-model="member.phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone }" placeholder="024 xxx xxxx">
+                            <div class="invalid-feedback">{{ phoneErrors.phone }}</div>
                         </div>
                          <div class="col-md-6">
                             <label for="inputName4" class="form-label">Phone 02</label>
-                            <input type="text" v-model="member.phone_two"  class="form-control form-control-sm" id="inputName4" placeholder="023 xxx xxxx">
+                            <input type="tel" inputmode="tel" v-model="member.phone_two"  class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" placeholder="023 xxx xxxx">
+                            <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
                         </div>
                         <div class="col-md-6">
                             <label for="inputName4" class="form-label">Profession</label>
@@ -63,18 +68,16 @@
                         </div>
                          <div class="col-md-12 d-flex align-items-end justify-content-between my-2 ">
                             <div>
-                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" @click="createMember()" placeholder="john doe">Save</button>
-                                <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" @click="updateMember" v-else id="inputName4"  placeholder="john doe">update</button>
-                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, member={  name:null, location:null,phone:null,phone_two:null,profession:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" :disabled="saving" @click="createMember()" placeholder="john doe">Save</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" :disabled="saving" @click="updateMember" v-else id="inputName4"  placeholder="john doe">update</button>
+                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, member = emptyMember()" id="inputName4" placeholder="john doe">+</button>
                             </div>
-                            <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </div>
                 </div>
                 <div  v-if="activeIndex == 1">
-                    <div class="table-responsive my-3 cardBg shadow rounded-1 border-5 pb-2"  style="max-height:6in">
-                        <span style="font-size:12px !important" class="pe-4 py-3 ms-3">{{selectedItems.length}} selected/{{members.length}} members </span>
-                            <table class=" table-hover table-striped table-dark " style="font-size:14px">
+                    <div class="table-responsive cardBg"  style="max-height:70vh">
+                                                    <table class="w-100">
                             <thead class="sticky-top top-0">
                                 <tr class="">
                                     <th scope="col" style="width: 20px;"> 
@@ -125,7 +128,7 @@
                         </table>
                     </div>        
                 </div>
-                <div class="cardBg py-3"  v-if="activeIndex == 2">
+                <div class="cardBg p-3 p-md-4"  v-if="activeIndex == 2">
                 <Messaging :selectedMembers="selectedItems"/>
                 </div>
             </div>
@@ -136,6 +139,7 @@
 <script>
 import axios from 'axios'
 import Messaging from '../components/messaging.vue'
+import { phoneError } from '../utils/phone'
 
 export default {
     components: {
@@ -156,21 +160,20 @@ export default {
             members:[],
             selectedItems: [],
             selectAll: false,
-            msgColor:null,
-		    msg:'',
-            member:{
-                name:null,
-                location:null,
-                phone:null,
-                phone_two:null,
-                profession:null,
-                dob:null,
-                status:'single',
-                ministry:'youth',
-                department:'N/A',
-                cell:'N/A'
-            },
+            saving:false,
+            phoneChecked:false,
+            member:this.emptyMember(),
             token:null
+        }
+    },
+    computed: {
+        // Errors show once a number is typed, or after a save attempt
+        phoneErrors() {
+            const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
+            return {
+                phone: show(this.member.phone) ? phoneError(this.member.phone, true) : '',
+                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : ''
+            }
         }
     },
     created(){
@@ -195,62 +198,91 @@ export default {
         getType(index){
             return this.typeofDept[index]
         },
-        createMember(){            
-            axios.post('http://admin.greatergraceag.com/api/members/', this.member,
+        emptyMember(){
+            return {
+                name:null,
+                location:null,
+                phone:null,
+                phone_two:null,
+                profession:null,
+                dob:null,
+                status:'single',
+                ministry:'youth',
+                department:'N/A',
+                cell:'N/A'
+            }
+        },
+        // Blocks saving when a phone number is invalid
+        phonesValid(){
+            this.phoneChecked = true
+            const msg = this.phoneErrors.phone || this.phoneErrors.phone_two
+            if (msg) this.$toast.error(msg)
+            return !msg
+        },
+        createMember(){
+            if (!this.phonesValid()) return
+            this.saving = true
+            axios.post('/api/members/', this.member,
                       { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Member added')
+                this.member = this.emptyMember()
+                this.phoneChecked = false
                 this.getMembers()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
             })
+            .finally(() => { this.saving = false })
         },
         updateMember(){
-            axios.post('http://admin.greatergraceag.com/api/members/update/'+this.member.id, this.member,
+            if (!this.phonesValid()) return
+            this.saving = true
+            axios.post('/api/members/update/'+this.member.id, this.member,
                       { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Member updated')
+                this.member = this.emptyMember()
+                this.phoneChecked = false
+                this.update = false
                 this.getMembers()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
             })
+            .finally(() => { this.saving = false })
         },
         deleteMember(id){
-            axios.get('http://admin.greatergraceag.com/api/members/delete/'+ id,
+            axios.get('/api/members/delete/'+ id,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Member deleted')
                 this.getMembers()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
-        }, 
+        },
         deleteSelectedItems() {
+            const count = this.selectedItems.length
             const deletePromises = this.selectedItems.map(member =>
-                axios.delete(`http://admin.greatergraceag.com/api/members/delete/${member.id}`,           
+                axios.delete(`/api/members/delete/${member.id}`,
                 { headers:{'Authorization': `Bearer ${this.token}`}}));
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(`${count} member${count === 1 ? '' : 's'} deleted`)
+                this.selectedItems = []
+                this.selectAll = false
+                this.getMembers()
             })
             .catch(error => {
-            console.error('Error deleting items', error);
+                console.error('Error deleting items', error);
+                this.$toast.error(error)
+                this.getMembers()
             });
         },
         getMembers(){
-            axios.get('http://admin.greatergraceag.com/api/members/',
+            axios.get('/api/members/',
                       { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.members =  response.data
@@ -291,96 +323,3 @@ export default {
     },
 }
 </script>
-<style >
-        .pagination-outer {
-            text-align: center;
-        }
-
-        .pagination {
-            background-color: #fff;
-            border-radius: 5px !important;
-            overflow: hidden;
-            border: none !important;
-        }
-
-        a:focus,
-        a:active {
-            outline: none !important;
-            box-shadow: none !important;
-            color: #fff;
-        }
-        
-        .fa {
-            font-size: 11px ;
-            vertical-align: middle !important;
-            color: black;
-        }
-
-        .pagination li.active .fa {
-            color: #fff !important;
-        }
-
-        .pagination li a.page-link {
-            color: #6e6e6e;
-            background-color: transparent;
-            font-size: 13px;
-            padding: 3px 15px;
-            border: none;
-            transition: all 0.3s ease 0s;
-        }
-
-        .fa-home {
-            transform: scale(1.4, 1.4) ;
-        }
-
-        .pagination li:last-child a.page-link {
-            border: none;
-        }
-
-        .pagination li.active a.page-link,
-        .pagination li a.page-link:hover,
-        .pagination li.active a.page-link:hover {
-            background-color: transparent;
-            color: #fff;
-        }
-
-        .pagination li a.page-link:after {
-            content: '';
-            background-color: #01223e !important;
-            height: 100%;
-            width: 100%;
-            color: #fff;
-            transform: scaleY(0);
-            position: absolute;
-            left: 0;
-            bottom: 0;
-            z-index: -1;
-            transition: all 0.3s;
-        }
-
-        .pagination li.active a.page-link:after,
-        .pagination li a.page-link:hover:after,
-        .pagination li.active a.page-link:hover:after {
-            transform: scaleY(1);
-            border-radius: 5px !important;
-
-        }      
-        @media (max-width: 767px) {
-          
-        .pagination li a.page-link {            
-            padding: 11px 8px !important;
-          } 
-
-        .fa{
-            font-size: 9px !important;
-          }
-
-        li a {
-            font-size: 12px !important;
-        }
-        
-        .page-item+.page-item {
-            padding-left: 0 !important;
-        }
-      }
-</style>

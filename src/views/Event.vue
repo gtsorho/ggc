@@ -30,11 +30,10 @@
                         </div>
                          <div class="col-md-12 d-flex justify-content-between align-items-end ">
                             <div>
-                                <button style="width:1in" class="btn btn-sm btn-outline-warning" id="inputName4"  v-if="!update" type="submit" @click="createEvent()">Save</button>
-                                <button style="width:1in" class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateEvent" id="inputName4" placeholder="john doe">Update</button>
-                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, event = {amount:0, date:null, memberId:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-warning" id="inputName4"  v-if="!update" type="submit" :disabled="saving" @click="createEvent()">Save</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-primary mx-1" v-if="update" :disabled="saving" @click="updateEvent" id="inputName4" placeholder="john doe">Update</button>
+                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, event = emptyEvent()" id="inputName4" placeholder="john doe">+</button>
                             </div>
-                            <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </div>
                 </div>
@@ -94,17 +93,17 @@
                         <input type="number" id="inputPassword6" @change="getUpcoming()" class="form-control form-control-sm" v-model="noDays" aria-describedby="passwordHelpInline">
                     </div>
                     <div class="col-auto ">
-                        <span id="passwordHelpInline" class="form-text text-light">
+                        <span id="passwordHelpInline" class="form-text">
                         days from today
                         </span>
                     </div>
                 </div>  
                 <ul class="nav nav-pills nav-fill d-flex px-3 justify-content-center my-1" style="font-size:13px">
                     <li class="nav-item mx-1"  @click="tab = true">
-                        <a class="nav-link border border-warning " :class="tab ? 'active' : ''" href="#">Upcoming</a>
+                        <a class="nav-link" :class="tab ? 'active' : ''" href="#" @click.prevent>Upcoming</a>
                     </li>
                     <li class="nav-item mx-1" @click="tab = false">
-                        <a class="nav-link  border border-warning" :class="!tab ? 'active' : ''"  href="#">Recurring</a>
+                        <a class="nav-link" :class="!tab ? 'active' : ''" href="#" @click.prevent>Recurring</a>
                     </li>
                 </ul> 
                 <div class=" container overflow-y-auto mt-2" style=" max-height:70vh" v-if="tab">
@@ -122,23 +121,6 @@
             </div>
         </div>
     </div>
-
-        <!-- Button trigger modal -->
-        <button type="button" ref="errModal" hidden  class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#error">
-        Launch demo modal
-        </button>
-
-        <!-- Modal -->
-        <div class="modal fade" id="error" tabindex="-1" aria-labelledby="errorLabel" aria-hidden="true">
-            <div class="modal-dialog">
-                <div class="modal-content d-flex">
-                    <div class="modal-body d-flex justify-content-between" style="font-size:13px">
-                        <p class="text-danger p-0 px-1 m-0 border-2 border-start border-danger border-end">error : {{err}}</p>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                </div>
-            </div>
-        </div>
 </template>
 <script>
 import axios from 'axios'
@@ -156,19 +138,11 @@ export default {
             tab:true,
             total:0,
             noDays:30,
-            err:'',
             update:false,
             selectedItems: [],
             selectAll: false,
-            msgColor:null,
-            msg:'',
-            event:{
-                subject:null,
-                completed:false,
-                recurring:false,
-                description:null,
-                range :[],   
-            },
+            saving:false,
+            event:this.emptyEvent(),
             events:[],
             upcoming:[],
             recurring:[],
@@ -180,6 +154,15 @@ export default {
         if(this.token) this.getEvents()
     },
     methods:{
+        emptyEvent(){
+            return {
+                subject:null,
+                completed:false,
+                recurring:false,
+                description:null,
+                range :[],
+            }
+        },
         createEvent(){
             let data = {
                 subject:this.event.subject,
@@ -190,36 +173,33 @@ export default {
                 recurring : this.event.recurring
             }
 
-            axios.post('http://admin.greatergraceag.com/api/events/', data,
+            this.saving = true
+            axios.post('/api/events/', data,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Event added')
+                this.event = this.emptyEvent()
                 this.getEvents()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
             })
+            .finally(() => { this.saving = false })
         },
         getUpcoming(){
-            axios.get('http://admin.greatergraceag.com/api/events/upcoming/'+ this.noDays,
+            axios.get('/api/events/upcoming/'+ this.noDays,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.upcoming = response.data[0]
                 this.recurring = response.data[1]
             })
             .catch(error =>{
-                this.err = error.response.data
-                this.$refs.errModal.click()
+                this.$toast.error(error)
             })
         },
         getEvents(){
             this.getUpcoming()
-            axios.get('http://admin.greatergraceag.com/api/events/',
+            axios.get('/api/events/',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.events = response.data.map(event => {
@@ -253,41 +233,48 @@ export default {
                 recurring : this.event.recurring
             }
 
-            axios.post('http://admin.greatergraceag.com/api/events/update/' + this.event.id, data,
+            this.saving = true
+            axios.post('/api/events/update/' + this.event.id, data,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Event updated')
+                this.event = this.emptyEvent()
+                this.update = false
                 this.getEvents()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
+                this.$toast.error(error)
             })
+            .finally(() => { this.saving = false })
         },
         deleteSelectedItems() {
+            const count = this.selectedItems.length
             const deletePromises = this.selectedItems.map(id =>
-                axios.delete(`http://admin.greatergraceag.com/api/events/delete/${id}`,
+                axios.delete(`/api/events/delete/${id}`,
                  { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(`${count} event${count === 1 ? '' : 's'} deleted`)
+                this.selectedItems = []
+                this.selectAll = false
+                this.getEvents()
             })
             .catch(error => {
-            console.error('Error deleting items', error);
-            }); 
+                console.error('Error deleting items', error);
+                this.$toast.error(error)
+                this.getEvents()
+            });
         },
          deleteItem(id){
-            axios.get('http://admin.greatergraceag.com/api/events/delete/'+ id,
+            axios.get('/api/events/delete/'+ id,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Event deleted')
                 this.getEvents()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getCookie(cname) {
@@ -316,13 +303,3 @@ export default {
     },
 }
 </script>
-<style >
-    .nav-item .active{
-        background: #ffc412 !important;
-        color: #fff !important;
-    }
-    .nav-item a{
-        color: #ffffff !important;
-    }
-    
-</style>

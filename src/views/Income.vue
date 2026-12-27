@@ -21,11 +21,10 @@
                             </div>
                         <div class="col-md-12 d-flex justify-content-between align-items-end my-2 ">
                             <div>
-                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" @click="createIncome"  type="submit" id="inputName4" placeholder="john doe">Save</button>
-                                <button style="width:1in" class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateIncome" id="inputName4" placeholder="john doe">Update</button>
-                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, income = {amount:null, date:null, category:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" @click="createIncome" :disabled="saving"  type="submit" id="inputName4" placeholder="john doe">Save</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateIncome" :disabled="saving" id="inputName4" placeholder="john doe">Update</button>
+                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, income = emptyIncome()" id="inputName4" placeholder="john doe">+</button>
                             </div>
-                            <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </div>
                 </div>
@@ -104,13 +103,8 @@ export default {
             incomes:[],
             selectedItems: [],
             selectAll: false,
-            msgColor:null,
-            msg:'',
-            income:{
-                amount:0,
-                date:null,
-                category:null
-            },
+            saving:false,
+            income:this.emptyIncome(),
             category:[
                 'Offering', 'Tithe', 'Seed', 'Thanksgiving', 'Other'
             ],
@@ -152,6 +146,13 @@ export default {
         if(this.token) this.getIncomes()
     },
     methods:{
+        emptyIncome(){
+            return {
+                amount:0,
+                date:null,
+                category:null
+            }
+        },
         selectAllItems() {
             if (this.selectAll) {
                 this.selectedItems = this.incomes.map(income => income.id);
@@ -166,82 +167,90 @@ export default {
             this.income = data
         },
         merge(){
-            axios.get('http://admin.greatergraceag.com/api/incomes/merge/',
+            axios.get('/api/incomes/merge/',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Incomes merged')
                 this.getIncomes()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         updateIncome(){
-            axios.post('http://admin.greatergraceag.com/api/incomes/update/' + this.income.id,  this.income,
+            this.saving = true
+            axios.post('/api/incomes/update/' + this.income.id,  this.income,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Income updated')
+                this.income = this.emptyIncome()
+                this.update = false
                 this.getIncomes()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         createIncome(e){
             e.preventDefault();
-            
-            axios.post('http://admin.greatergraceag.com/api/incomes/', this.income,
+            this.saving = true
+            axios.post('/api/incomes/', this.income,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Income recorded')
+                this.income = this.emptyIncome()
                 this.getIncomes()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         getIncomes(){
-            axios.get('http://admin.greatergraceag.com/api/incomes/',
+            axios.get('/api/incomes/',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.incomes =  response.data.reverse()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         deleteSelectedItems() {
+            const count = this.selectedItems.length
             const deletePromises = this.selectedItems.map(id =>
-                axios.delete(`http://admin.greatergraceag.com/api/incomes/delete/${id}`,
+                axios.delete(`/api/incomes/delete/${id}`,
                  { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(count === 1 ? '1 record deleted' : `${count} records deleted`)
+                this.selectedItems = []
+                this.selectAll = false
             })
             .catch(error => {
-            console.error('Error deleting items', error);
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.getIncomes()
             });
         },
          deleteItem(id){
-            axios.get('http://admin.greatergraceag.com/api/incomes/delete/'+ id,
+            axios.get('/api/incomes/delete/'+ id,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Income deleted')
                 this.getIncomes()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
-        }, 
+        },
         formattedFloat(incomingValue) {
             const value = parseFloat(incomingValue);
 

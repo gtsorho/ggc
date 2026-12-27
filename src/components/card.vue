@@ -1,28 +1,30 @@
 <template>
-  <div>
-     <div class="card mb-3 bg-transparent border-0"  style="max-width: 540px;">
-            <div class="row g-0 text-light rounded-2 shadow" :style="'background:' +  card.bgColor">
-                <div class="col-12 col-lg-6 py-2">
-                    <div class="card-body">
-                        <p class="card-title">{{card.title}}</p>
-                        <p class="card-text fw-bolder mb-0" style="font-size: calc(0.6em + 1vw)">GHS {{card.amount}}</p>
-                        <p class="card-text"><span class="text-lightMuted" style="font-size:13px">{{card.comment}}</span></p>
-                    </div>
-                </div>
-                <div class="col-12 col-lg-6 py-2 d-flex justify-content-center align-items-center" style="min-height: 9vh!important;">
-                  <LevelChart 
-                  :innertext="card.percentage" :data="{
-                    labels: ['shortfall', 'sold'],
-                    datasets: [
-                      {
-                        backgroundColor: ['#d9d9d9', card.color],
-                        data: [100 - card.percentage, card.percentage]
-                      }
-                    ]}" 
-                  ></LevelChart>
-                </div>
-            </div>
-        </div>
+  <div class="kpi">
+    <div class="kpi-body">
+      <div class="kpi-head">
+        <span class="kpi-icon" :style="{ background: card.bgColor, color: card.color }">
+          <i class="bi" :class="card.icon || 'bi-graph-up'"></i>
+        </span>
+        <p class="kpi-title">{{ card.title }}</p>
+      </div>
+      <p class="kpi-amount"><span class="kpi-currency">GHS</span> {{ card.amount }}</p>
+      <p class="kpi-comment">{{ card.comment }}</p>
+    </div>
+    <div class="kpi-chart">
+      <LevelChart
+        :innertext="card.percentage"
+        :data="{
+          labels: ['remaining', 'value'],
+          datasets: [
+            {
+              backgroundColor: ['#eef1f6', card.color],
+              borderWidth: 0,
+              data: [100 - card.percentage, card.percentage]
+            }
+          ]
+        }"
+      ></LevelChart>
+    </div>
   </div>
 </template>
 <script>
@@ -37,45 +39,42 @@ export default {
 };
 </script>
 <style scoped>
-.portfolio-img {
-  border-radius: 50%;
-  object-fit: cover;
-}
-.notify{
-    border: 2px solid rgb(176, 176, 176) ;
-}
-form {
+.kpi {
   display: flex;
-  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.25rem 1.25rem 1.25rem 1.4rem;
+  background: var(--ggc-surface);
+  border: 1px solid var(--ggc-border);
+  border-radius: var(--ggc-radius-lg);
+  box-shadow: var(--ggc-shadow);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.search-field {
-    background-color: rgb(238, 238, 238);
-    border: none;
-    width: 3in !important;
-    border-radius: 100px;
-    outline: none;
+.kpi:hover { transform: translateY(-2px); box-shadow: var(--ggc-shadow-lg); }
+.kpi-body { min-width: 0; }
+.kpi-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .75rem; }
+.kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
 }
-
-.search-button {
-  background: transparent;
-  border: none;
-  outline: none;
-  margin-left: -33px;
+.kpi-title { margin: 0; font-size: .82rem; font-weight: 600; color: var(--ggc-text-2); }
+.kpi-amount {
+  margin: 0;
+  font-size: clamp(1.25rem, 1rem + .9vw, 1.7rem);
+  font-weight: 700;
+  color: var(--ggc-text);
+  letter-spacing: -.02em;
+  white-space: nowrap;
 }
-
-.search-button svg {
-  width: 20px;
-  height: 20px;
-  object-fit: cover;
-    color: rgb(69, 69, 69);
-}
-.start-100 {
-    left: 80% !important;
-}
-.top-0 {
-    top: 4px !important;
-}
-text-lightMute{
-  color:rgb(237, 237, 237);
-}
+.kpi-currency { font-size: .55em; font-weight: 600; color: var(--ggc-text-3); letter-spacing: 0; }
+.kpi-comment { margin: .3rem 0 0; font-size: .78rem; color: var(--ggc-text-3); }
+.kpi-chart { width: 84px; flex-shrink: 0; }
 </style>

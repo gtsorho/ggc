@@ -1,93 +1,82 @@
 <template >
-    <div class="container px-0 mx-0  col cardBg " style="min-height: 100vh; min-width: -moz-available;">
-        <div class="container navHead w-100" style="max-width: 100%;">
-			<nav class="navbar navbar-expand-lg ftco_navbar ftco-navbar-light" id="ftco-navbar">
-		    <div class="container">
-                <img  style="width:60px;"  src="../assets/logo.png">
-                <h5 class="fw-bolder">Greater Grace Chapel Assemblies of God</h5>
-		    	<!-- <div class="social-media order-lg-last">
-		    		<p class="mb-0 d-flex">
-		    			<a href="#" class="d-flex align-items-center justify-content-center"><span class="fa fa-facebook"><i class="sr-only">Facebook</i></span></a>
-		    			<a href="#" class="d-flex align-items-center justify-content-center"><span class="fa fa-twitter"><i class="sr-only">Twitter</i></span></a>
-		    			<a href="#" class="d-flex align-items-center justify-content-center"><span class="fa fa-instagram"><i class="sr-only">Instagram</i></span></a>
-		    			<a href="#" class="d-flex align-items-center justify-content-center"><span class="fa fa-dribbble"><i class="sr-only">Dribbble</i></span></a>
-		    		</p>
-	            </div> -->
-		      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#ftco-nav" aria-controls="ftco-nav" aria-expanded="false" aria-label="Toggle navigation">
-		        <span class="fa fa-bars"></span> Menu
-		      </button>
-		      <!-- <div class="collapse navbar-collapse" id="ftco-nav">
-		        <ul class="navbar-nav ml-auto mr-md-3">
-		        	<li class="nav-item active"><a href="#" class="nav-link">Home</a></li>
-		        	<li class="nav-item"><a href="#" class="nav-link">About</a></li>
-		        	<li class="nav-item"><a href="#" class="nav-link">Work</a></li>
-		        	<li class="nav-item"><a href="#" class="nav-link">Blog</a></li>
-		          <li class="nav-item"><a href="#" class="nav-link">Contact</a></li>
-		        </ul>
-		      </div> -->
-		    </div>
-		  </nav>
-        </div>
-                <div style="max-width:8in" class="mx-auto">
-            <label for="member" class="fw-bolder py-3">New Membership</label>
-            <div class="row cardBg needs-validation pb-4 p-4"   >
+    <div class="public-page">
+        <header class="public-header">
+            <div class="inner">
+                <img src="../assets/logo.png" alt="GGC logo">
+                <div>
+                    <h5>Greater Grace Chapel</h5>
+                    <small>Assemblies of God</small>
+                </div>
+            </div>
+        </header>
+                <div class="public-body">
+            <div class="mb-4">
+                <h1 class="h3 mb-1">New membership</h1>
+                <p class="text-secondary mb-0">Welcome! Fill in your details below to join the church family. Fields marked <span class="text-danger fw-bold">*</span> are required.</p>
+            </div>
+            <div class="row cardBg needs-validation mx-0 p-3 p-md-4"   >
                 <div class="col-md-12 my-2">
-                    <label for="inputName4" class="form-label">Name <span class="text-danger fw-bold fs-6">!</span></label>
-                    <input type="text" required v-model="member.name"  class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" placeholder="john doe">
+                    <label for="inputName4" class="form-label">Name <span class="text-danger">*</span></label>
+                    <input type="text" required v-model="member.name"  class="form-control  form-control-sm" id="inputName4" placeholder="john doe">
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Location <span class="text-danger fw-bold fs-6">!</span> </label>
-                    <input type="text" required v-model="member.location" class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" placeholder="Klagon Near ....">
+                    <label for="inputName4" class="form-label">Location <span class="text-danger">*</span> </label>
+                    <input type="text" required v-model="member.location" class="form-control  form-control-sm" id="inputName4" placeholder="Klagon Near ....">
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Marital Status <span class="text-danger fw-bold fs-6">!</span></label>
-                    <select v-model="member.status" class="form-select form-select-sm rounded-pill" aria-label="Default select example">
+                    <label for="inputName4" class="form-label">Marital Status <span class="text-danger">*</span></label>
+                    <select v-model="member.status" class="form-select form-select-sm" aria-label="Default select example">
                         <option selected>Open this select menu</option>
                         <option v-for="(value, i) in statuses" :key="i"  :value="value">{{value}}</option>
                     </select>                        
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Department  <span class="text-danger fw-bold fs-6">!</span></label>
-                    <select v-model="member.department" class="form-select form-select-sm rounded-pill" aria-label="Default select example">
+                    <label for="inputName4" class="form-label">Department  <span class="text-danger">*</span></label>
+                    <select v-model="member.department" class="form-select form-select-sm" aria-label="Default select example">
                         <option selected>Open this select menu</option>
                         <option v-for="(value, i) in departments" :key="i"  :value="value">{{value}}</option>
                     </select>                        
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Ministry  <span class="text-danger fw-bold fs-6">!</span></label>
-                    <select v-model="member.ministry" class="form-select form-select-sm rounded-pill" aria-label="Default select example">
+                    <label for="inputName4" class="form-label">Ministry  <span class="text-danger">*</span></label>
+                    <select v-model="member.ministry" class="form-select form-select-sm" aria-label="Default select example">
                         <option selected>Open this select menu</option>
                         <option v-for="(value, i) in ministries" :key="i"  :value="value">{{value}}</option>
                     </select>                        
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Cell  <span class="text-danger fw-bold fs-6">!</span></label>
-                    <select v-model="member.cell" class="form-select form-select-sm rounded-pill" aria-label="Default select example">
+                    <label for="inputName4" class="form-label">Cell  <span class="text-danger">*</span></label>
+                    <select v-model="member.cell" class="form-select form-select-sm" aria-label="Default select example">
                         <option selected>Open this select menu</option>
                         <option v-for="(value, i) in cells" :key="i"  :value="value">{{value}}</option>
                     </select>                        
                 </div>
                     <div class="col-md-4 my-2">
-                    <label for="inputName4" class="form-label">Date of Birth <span class="text-danger fw-bold fs-6">!</span></label>
-                    <input type="date" v-model="member.dob" required  class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" >
+                    <label for="inputName4" class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                    <input type="date" v-model="member.dob" required  class="form-control  form-control-sm" id="inputName4" >
                 </div>
                 <div class="col-md-6 offset-md-3"></div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Phone 01 <span class="text-danger fw-bold fs-6">!</span></label>
-                    <input type="text" required v-model="member.phone" class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" placeholder="024 xxx xxxx">
+                    <label for="inputName4" class="form-label">Phone 01 <span class="text-danger">*</span></label>
+                    <input type="tel" inputmode="tel" autocomplete="tel" required v-model="member.phone" class="form-control  form-control-sm" :class="{ 'is-invalid': phoneErrors.phone }" placeholder="024 xxx xxxx">
+                    <div class="invalid-feedback">{{ phoneErrors.phone }}</div>
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Phone 02 <span class="text-primary">(optional)</span> </label>
-                    <input type="text" v-model="member.phone_two"  class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" placeholder="023 xxx xxxx">
+                    <label for="inputName4" class="form-label">Phone 02 <span class="text-secondary fw-normal">(optional)</span> </label>
+                    <input type="tel" inputmode="tel" v-model="member.phone_two"  class="form-control  form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" placeholder="023 xxx xxxx">
+                    <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
                 </div>
                 <div class="col-md-8 my-2">
-                    <label for="inputName4" class="form-label">Profession <span class="text-danger fw-bold fs-6">!</span></label>
-                    <input type="text" v-model="member.profession"  class="form-control  rounded-pill px-3 form-control-sm" id="inputName4" placeholder="Officer">
+                    <label for="inputName4" class="form-label">Profession <span class="text-danger">*</span></label>
+                    <input type="text" v-model="member.profession"  class="form-control  form-control-sm" id="inputName4" placeholder="Officer">
                 </div>
-                <div class="col-md-12 my-2 d-flex align-items-end justify-content-between ">
-                    <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
+                <div class="col-md-12 my-2">
+                    <label class="form-label">Where do you live? <span class="text-secondary fw-normal">(optional — tap the map)</span></label>
+                    <LocationPicker v-model="pin" :key="pickerKey" />
+                </div>
+                <div class="col-md-12 my-2 d-flex align-items-end justify-content-end ">
                     <div class="my-2">
-                        <button class="btn btn-sm btn-outline-warning rounded-pill px-5 " id="inputName4" type="submit" @click="createMember()" placeholder="john doe">Save</button>
+                        <button class="btn btn-primary px-5" id="inputName4" type="submit" :disabled="saving" @click="createMember()">Submit <i class="bi bi-arrow-right ms-1"></i></button>
                     </div>
                 </div>
             </div>
@@ -96,21 +85,46 @@
 </template>
 <script>
 import axios from 'axios'
+import { saveDeviceToken } from '../utils/deviceToken'
+import LocationPicker from '../components/locationPicker.vue'
+import { phoneError } from '../utils/phone'
 export default {
     components: {
+        LocationPicker
     },
       props: {
     navData:Object
   },
     data() {
         return {
-            statuses:['single','married','minor'],
+            statuses:['single','married','child'],
             cells:['open house','glory chapel','porters', 'kodesh', 'sureReigners','N/A'],
             departments:['protocol','music', 'N/A'],
             ministries:['women','men','youth','children'],
-            msgColor:null,
-		    msg:'',
-            member:{
+            saving:false,
+            pickerKey:0,
+            pin:{ latitude:null, longitude:null },
+            phoneChecked:false,
+            member:this.emptyMember(),
+            token:null
+        }
+    },
+    computed: {
+        // Errors show once a number is typed, or after a submit attempt
+        phoneErrors() {
+            const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
+            return {
+                phone: show(this.member.phone) ? phoneError(this.member.phone, true) : '',
+                phone_two: show(this.member.phone_two) ? phoneError(this.member.phone_two, false) : ''
+            }
+        }
+    },
+    created(){
+        this.token = this.getCookie('token')
+    },
+    methods:{
+        emptyMember(){
+            return {
                 name:null,
                 location:null,
                 phone:null,
@@ -121,33 +135,28 @@ export default {
                 ministry:'youth',
                 department:'N/A',
                 cell:'N/A'
-            },
-            token:null
-        }
-    },
-    created(){
-        this.token = this.getCookie('token')
-    },
-    methods:{
-        createMember(){            
-            axios.post('http://admin.greatergraceag.com/api/members/', this.member,
+            }
+        },
+        createMember(){
+            this.phoneChecked = true
+            const phoneMsg = this.phoneErrors.phone || this.phoneErrors.phone_two
+            if (phoneMsg) return this.$toast.error(phoneMsg)
+            this.saving = true
+            // register_device links this phone for automatic attendance check-in
+            axios.post('/api/members/', { ...this.member, ...this.pin, register_device: true },
                       { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
-                this.msg = 'Saved Successfully'
-                this.msgColor = 'text-success'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
+                saveDeviceToken(response.data.deviceToken)
+                this.$toast.success('Welcome! Your membership has been registered.')
+                this.member = this.emptyMember()
+                this.phoneChecked = false
+                this.pin = { latitude:null, longitude:null }
+                this.pickerKey++
             })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
+                this.$toast.error(error)
             })
+            .finally(() => { this.saving = false })
         },
         getCookie(cname) {
         let name = cname + "=";
@@ -166,10 +175,3 @@ export default {
     }
 }
 </script>
-<style scoped >
-    .form-label{
-        font-size: 13px !important;
-        margin-bottom: 0px;
-        margin-left: 10px;
-    }
-</style>

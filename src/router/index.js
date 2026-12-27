@@ -13,6 +13,10 @@ import Settings from '@/views/Settings.vue'
 import Events from '@/views/Event.vue'
 import NewMember from '@/views/NewMember.vue'
 import EventListing from '../views/EventListing.vue'
+import CheckIn from '@/views/CheckIn.vue'
+import Attendance from '@/views/Attendance.vue'
+import MemberMap from '@/views/MemberMap.vue'
+import { getToken, loadUser, isAdmin, homeRoute } from '@/utils/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -26,6 +30,12 @@ const router = createRouter({
       path: '/newmember',
       name: 'newmember',
       component: NewMember
+    },
+    {
+      // Public page opened from the entrance QR code
+      path: '/checkin',
+      name: 'checkin',
+      component: CheckIn
     },
     {
       path: '/eventlist',
@@ -82,6 +92,16 @@ const router = createRouter({
           component: Events
         },
         {
+          path: 'attendance',
+          name: 'attendance',
+          component: Attendance
+        },
+        {
+          path: 'membermap',
+          name: 'membermap',
+          component: MemberMap
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: Settings
@@ -89,6 +109,22 @@ const router = createRouter({
       ]
     }
   ]
+})
+
+// Pages officers can't open (finance, dashboard, settings). The server also
+// refuses these APIs for officers — this just keeps them out of the pages.
+const ADMIN_ONLY = new Set(['dashboards', 'incomes', 'tithes', 'debts', 'expenses', 'ledgers', 'records', 'settings'])
+
+router.beforeEach(async (to) => {
+  if (!to.path.startsWith('/main')) return true
+
+  if (!getToken()) return { name: 'login' }
+  const user = await loadUser()
+  if (!user) return { name: 'login' } // expired/invalid token or deleted account
+
+  if (to.name === 'main') return homeRoute()
+  if (ADMIN_ONLY.has(to.name) && !isAdmin()) return homeRoute()
+  return true
 })
 
 export default router

@@ -1,77 +1,96 @@
 <template>
-	<div class="welcome d-flex align-items-center  mx-0  row">
-		<div class="col">
-			<img style="width: 90%;" src='../assets/welcome3.svg' alt="">
-		</div>
-		<div class="main-content bg-transparent text-center">
-			<div class="col-md-8 col-xs-12 col-sm-12 login_form mx-auto w-50 rounded-2">
-				<div class="container-fluid">
-					<div class="row mt-3">
-						<span class="company__logo  mb-5">
-							<img src="../assets/logo1.png" width="170" alt="">
-						</span>
-						<h4 class="fw-bolder" style=" font-size: 14px ;">{{ hasAccount ? 'Signin' : 'Signup' }}</h4>
-					</div>
-					<div class="row">
-						<div class="form-group px-5">
-							<div class="row">
-								<input type="text" v-model="creds.username" name="username" id="username"
-									class="form__input form-control-sm shadow-sm" placeholder="Username">
-							</div>
-							<div v-if="!hasAccount">
-								<div class="row">
-									<input type="text" v-model="creds.fullname" name="fullname" id="fullname"
-										class="form__input form-control-sm" placeholder="Fullname">
-								</div>
-								<div class="d-flex  justify-content-start mt-2">
-									<div class="form-check form-check-inline">
-										<input class="form-check-input form-check-input-sm" type="radio"
-											name="inlineRadioOptions" id="inlineRadio1" value="option1">
-										<label class="form-check-label" for="inlineRadio1">Male</label>
-									</div>
-									<div class="form-check form-check-inline">
-										<input class="form-check-input form-check-input-sm" type="radio"
-											name="inlineRadioOptions" id="inlineRadio2" value="option2">
-										<label class="form-check-label" for="inlineRadio2">Female</label>
-									</div>
-								</div>
-								<div class="row">
-									<input type="email" v-model="creds.email" name="email" id="email"
-										class="form__input form-control-sm" placeholder="email">
-								</div>
-								<div class="row">
-									<input type="text" v-model="creds.phone" name="phone" id="phone"
-										class="form__input form-control-sm" placeholder="phone">
-								</div>
-								<QuestionSlide v-if="showSlide" />
-								<!-- <button class="btn btn-sm btn-outline-warning" v-else @click="startSlide">Start Slide</button> -->
-							</div>
-							<div class="row">
-								<input type="password" v-model="creds.password" name="password" id="password"
-									class="form__input form-control-sm shadow-sm" placeholder="Password">
-							</div>
-							<div class="row">
-								<input v-if="!hasAccount" type="password" v-model="creds.confirmPassword"
-									name="confirmPassword" id="confirmPassword" class="form__input form-control-sm"
-									placeholder="confirmPassword">
-							</div>
-							<div class="row mb-5">
-								<p :class="msgColor" class="text-capitalize" style="font-size:13px">{{ msg }}</p>
-								<a class="btn btn-sm w-100  shadow mx-auto" @click="login()">Sign In</a>
-							</div>
-							<br>
-						</div>
+	<div class="auth">
+		<!-- Brand panel -->
+		<section class="auth-brand">
+			<div class="auth-brand-inner">
+				<div class="brand-row">
+					<img src="../assets/logo.png" alt="GGC logo" class="brand-mark">
+					<div>
+						<p class="brand-title">Greater Grace Chapel</p>
+						<p class="brand-sub">Assemblies of God</p>
 					</div>
 				</div>
+				<img class="auth-illustration" src="../assets/welcome3.svg" alt="">
+				<div>
+					<h2>Church management, simplified.</h2>
+					<p>Track members, giving, expenses and events in one place, with a clear view of your finances.</p>
+				</div>
 			</div>
-		</div>
-	</div>
+		</section>
 
+		<!-- Form panel -->
+		<section class="auth-form-wrap">
+			<form class="auth-card" @submit.prevent="login()">
+				<img src="../assets/logo1.png" alt="GGC" class="auth-logo">
+				<h1>{{ hasAccount ? 'Welcome back' : 'Create an account' }}</h1>
+				<p class="auth-lead">{{ hasAccount ? 'Sign in to continue to your dashboard.' : 'Fill in your details to get started.' }}</p>
+
+				<label class="form-label" for="username">Username</label>
+				<div class="input-icon">
+					<i class="bi bi-person"></i>
+					<input type="text" v-model="creds.username" name="username" id="username" autocomplete="username"
+						class="form-control" placeholder="Enter your username">
+				</div>
+
+				<template v-if="!hasAccount">
+					<label class="form-label" for="fullname">Full name</label>
+					<input type="text" v-model="creds.fullname" name="fullname" id="fullname" class="form-control mb-3" placeholder="Full name">
+
+					<div class="d-flex gap-3 mb-3">
+						<div class="form-check">
+							<input class="form-check-input" type="radio" name="inlineRadioOptions" id="inlineRadio1" value="option1">
+							<label class="form-check-label" for="inlineRadio1">Male</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input" type="radio" name="inlineRadioOptions" id="inlineRadio2" value="option2">
+							<label class="form-check-label" for="inlineRadio2">Female</label>
+						</div>
+					</div>
+
+					<label class="form-label" for="email">Email</label>
+					<input type="email" v-model="creds.email" name="email" id="email" class="form-control mb-3" placeholder="name@example.com">
+
+					<label class="form-label" for="phone">Phone</label>
+					<input type="text" v-model="creds.phone" name="phone" id="phone" class="form-control mb-3" placeholder="024 xxx xxxx">
+
+					<QuestionSlide v-if="showSlide" />
+				</template>
+
+				<label class="form-label" for="password">Password</label>
+				<div class="input-icon">
+					<i class="bi bi-lock"></i>
+					<input :type="showPassword ? 'text' : 'password'" v-model="creds.password" name="password" id="password"
+						autocomplete="current-password" class="form-control has-toggle" placeholder="Enter your password">
+					<button type="button" class="toggle-pw" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
+						<i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+					</button>
+				</div>
+
+				<template v-if="!hasAccount">
+					<label class="form-label" for="confirmPassword">Confirm password</label>
+					<input type="password" v-model="creds.confirmPassword" name="confirmPassword" id="confirmPassword"
+						class="form-control mb-3" placeholder="Confirm password">
+				</template>
+
+				<div v-if="msg" class="auth-error" role="alert">
+					<i class="bi bi-exclamation-circle"></i>
+					<span class="text-capitalize">{{ msg }}</span>
+				</div>
+
+				<button type="submit" class="btn btn-primary w-100 auth-submit">
+					Sign in <i class="bi bi-arrow-right ms-1"></i>
+				</button>
+
+				<p class="auth-foot">© {{ new Date().getFullYear() }} Greater Grace Chapel</p>
+			</form>
+		</section>
+	</div>
 </template>
 <script>
 import QuestionSlide from "@/components/questionSlide.vue";
 
 import axios from 'axios'
+import { loadUser, homeRoute } from '@/utils/auth'
 export default {
 	components: {
 		QuestionSlide,
@@ -80,6 +99,7 @@ export default {
 		return {
 			welcome: false,
 			showSlide: true,
+			showPassword: false,
 			hasAccount: true,
 			msgColor: null,
 			msg: '',
@@ -97,13 +117,15 @@ export default {
 	},
 	methods: {
 		login() {
-			axios.post('http://admin.greatergraceag.com/api/users/login', this.creds,
+			axios.post('/api/users/login', this.creds,
 			)
 				.then((response) => {
 					this.setCookie('token', response.data)
-					this.$router.push({ name: 'dashboards' })
+					// Officers land on Members, admins on the Dashboard
+					loadUser(true).then(() => this.$router.push(homeRoute()))
 				})
 				.catch((error) => {
+					console.log(error)
 					this.msg = error.response.data
 					this.msgColor = 'text-danger'
 					setInterval(() => {
@@ -137,101 +159,106 @@ export default {
 }
 </script>
 <style scoped>
-/* img{
-	max-height: 3in;
-    object-fit: cover;
-} */
-.welcome {
-	background-image: linear-gradient(45deg, rgba(4, 1, 71, 0.682), rgb(9, 0, 46));
-	height: inherit;
+.auth {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	min-height: 100vh;
+	background: var(--ggc-bg);
 }
 
-.main-content {
-	width: 50%;
-	margin: 5em auto;
+/* Brand panel */
+.auth-brand {
+	position: relative;
+	overflow: hidden;
+	color: #fff;
+	background:
+		radial-gradient(600px 300px at 85% 10%, rgba(245, 180, 10, .22), transparent 70%),
+		radial-gradient(500px 400px at 0% 100%, rgba(35, 48, 131, .9), transparent 70%),
+		linear-gradient(160deg, var(--ggc-navy-800), var(--ggc-navy-900));
 }
-
-.company__info {
+.auth-brand-inner {
+	height: 100%;
 	display: flex;
 	flex-direction: column;
+	justify-content: space-between;
+	gap: 2rem;
+	padding: 2.5rem 3rem;
+	max-width: 620px;
+}
+.brand-row { display: flex; align-items: center; gap: .85rem; }
+.brand-mark { width: 48px; height: 48px; object-fit: contain; background: #fff; border-radius: 12px; padding: 4px; }
+.brand-title { margin: 0; font-weight: 700; font-size: 1rem; }
+.brand-sub { margin: 0; color: rgba(255, 255, 255, .65); font-size: .8rem; }
+.auth-illustration { width: 100%; max-width: 460px; max-height: 42vh; object-fit: contain; align-self: center; }
+.auth-brand h2 { color: #fff; font-size: 1.75rem; font-weight: 700; margin-bottom: .5rem; letter-spacing: -.02em; }
+.auth-brand p { color: rgba(255, 255, 255, .72); max-width: 440px; margin: 0; }
+
+/* Form panel */
+.auth-form-wrap {
+	display: flex;
+	align-items: center;
 	justify-content: center;
+	padding: 2rem 1.25rem;
 }
-
-.fa-android {
-	font-size: 3em;
-}
-
-@media screen and (max-width: 640px) {
-	.main-content {
-		width: 90%;
-	}
-
-	.company__info {
-		border-top-right-radius: 20px;
-		padding-block: 20px;
-	}
-
-	.login_form {
-		border-top-left-radius: 20px;
-		border-bottom-left-radius: 20px;
-	}
-}
-
-@media screen and (min-width: 642px) and (max-width:800px) {
-	.main-content {
-		width: 70%;
-	}
-}
-
-.row>h4 {
-	color: #040154;
-}
-
-.login_form {
-	background-color: #f3f3f3;
-	border-top: 1px solid #ccc;
-	border-right: 1px solid #ccc;
-}
-
-form {
-	padding: 0 2em;
-}
-
-.form__input {
+.auth-card {
 	width: 100%;
-	border-radius: 2;
-	border: 1px solid #bbbbbb7d;
-	background: #bbbbbb48;
-	/* color:#fff; */
-	padding: .1em .1em .1em;
-	padding-left: 2em;
-	outline: none;
-	margin: .5em auto;
-	transition: all .5s ease;
+	max-width: 400px;
+	background: var(--ggc-surface);
+	border: 1px solid var(--ggc-border);
+	border-radius: 20px;
+	box-shadow: var(--ggc-shadow-lg);
+	padding: 2.25rem 2rem 1.75rem;
 }
+.auth-logo { height: 52px; margin-bottom: 1.25rem; }
+.auth-card h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+.auth-lead { color: var(--ggc-text-2); font-size: .9rem; margin-bottom: 1.5rem; }
 
-.form__input:focus {
-	border-color: #040154;
-	box-shadow: 0 0 5px #0401548d;
-	border-radius: 4px;
-	background: #f0f0f0;
+.input-icon { position: relative; margin-bottom: 1rem; }
+.input-icon > .bi {
+	position: absolute;
+	left: .85rem;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--ggc-text-3);
+	pointer-events: none;
 }
-
-.btn {
-	transition: all .5s ease;
-	width: 70%;
-	border-radius: 3px;
-	color: #040154;
-	font-weight: 600;
-	background-color: #ffffff00;
-	border: 1px solid #040154;
-	margin-top: 1.5em;
-	margin-bottom: 1em;
+.input-icon .form-control { padding-left: 2.4rem; height: 44px; }
+.input-icon .form-control.has-toggle { padding-right: 2.6rem; }
+.toggle-pw {
+	position: absolute;
+	right: .4rem;
+	top: 50%;
+	transform: translateY(-50%);
+	border: 0;
+	background: transparent;
+	color: var(--ggc-text-3);
+	width: 34px;
+	height: 34px;
+	border-radius: 8px;
 }
+.toggle-pw:hover { color: var(--ggc-text); background: var(--ggc-surface-2); }
 
-.btn:hover,
-.btn:focus {
-	background-color: #040154;
-	color: #fff;
+.auth-error {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	background: var(--ggc-danger-soft);
+	color: var(--ggc-danger);
+	border-radius: 10px;
+	padding: .6rem .8rem;
+	font-size: .83rem;
+	margin-bottom: 1rem;
+}
+.auth-submit { height: 46px; margin-top: .25rem; font-size: .92rem; }
+.auth-foot { text-align: center; color: var(--ggc-text-3); font-size: .75rem; margin: 1.5rem 0 0; }
+
+@media (max-width: 991.98px) {
+	.auth { grid-template-columns: 1fr; }
+	.auth-brand { display: none; }
+	.auth-form-wrap {
+		background:
+			radial-gradient(800px 300px at 50% -80px, rgba(245, 180, 10, .18), transparent 70%),
+			var(--ggc-bg);
+	}
 }
 </style>

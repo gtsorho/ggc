@@ -1,5 +1,6 @@
 const _ = require('lodash')
 const db = require('../models')
+const { requireActiveLedgerHead } = require('../utils/activeLedger')
 const Joi = require('joi')
 const {Op, Sequelize, where } = require("sequelize")
 require('dotenv').config()
@@ -10,9 +11,7 @@ module.exports = {
 
 
     getLedger: async(req, res)=>{
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true},
-        })  
+        let activeLedger_head = await requireActiveLedgerHead()  
         ledgersCount = await db.ledger.count({where:{ledgerHeadId:activeLedger_head.id}})
 
         let ledgersPage = await db.ledger.findAll({
@@ -67,9 +66,7 @@ module.exports = {
         const validate = validExtOfficer(req.body) 
         if (validate.error) return res.status(400).send(validate.error.details[0].message)
 
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         let latestLedger = await db.ledger.findOne({
             where: {
@@ -217,9 +214,7 @@ module.exports = {
         const validate = validExtOfficer(req.body) 
         if (validate.error) return res.status(400).send(validate.error.details[0].message)
         
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
          ledger = {
             'ledgerHeadId':activeLedger_head.id,
@@ -258,9 +253,7 @@ module.exports = {
          res.sendStatus(200)
      },
     updateBalance: async() => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active: true}
-        })  
+        let activeLedger_head = await requireActiveLedgerHead()  
 
         const transactions = await db.ledger.findAll({
           where: {
@@ -283,9 +276,7 @@ module.exports = {
 // ***********************************************************************
     createLedgerInt : async (transaction) => {
 
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         let latestLedger = await db.ledger.findOne({
             where: {

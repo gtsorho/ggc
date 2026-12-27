@@ -22,11 +22,10 @@
                         </div>
                          <div class="col-md-12 d-flex align-items-end justify-content-between">
                             <div class="my-2">
-                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" @click.prevent="createRecord()"  placeholder="john doe">Save</button>
-                                <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" @click="updateRecord()" v-else id="inputName4"  placeholder="john doe">update</button>
-                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click="update = false, record={  name:null, location:null,phone:null,phone_two:null,profession:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" :disabled="saving" @click.prevent="createRecord()"  placeholder="john doe">Save</button>
+                                <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" :disabled="saving" @click.prevent="updateRecord()" v-else id="inputName4"  placeholder="john doe">update</button>
+                                <button style="width:1in" class="btn btn-sm btn-success" v-if="update" @click.prevent="update = false, record = emptyRecord()" id="inputName4" placeholder="john doe">+</button>
                             </div>
-                            <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </form>
                 </div>
@@ -95,14 +94,8 @@ export default {
             records:[],
             selectedItems: [],
             selectAll: false,
-            msgColor:null,
-            msg:'',
-            record:{
-                attendance:null,
-                vips:null,
-                income:null,
-                date: new Date().toISOString().split('T')[0],
-            },
+            saving:false,
+            record: this.emptyRecord(),
             token:null
         }
     },
@@ -125,70 +118,86 @@ export default {
         getType(index){
             return this.typeofDept[index]
         },
+        emptyRecord(){
+            return {
+                attendance:null,
+                vips:null,
+                income:null,
+                date: new Date().toISOString().split('T')[0],
+            }
+        },
         createRecord(){
-            
-            axios.post('http://admin.greatergraceag.com/api/records/', this.record, 
+            if(this.saving) return
+            this.saving = true
+            axios.post('/api/records/', this.record,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Service record saved')
+                this.record = this.emptyRecord()
                 this.getRecords()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         updateRecord(){
-            axios.post('http://admin.greatergraceag.com/api/records/update/'+this.record.id, this.record, 
+            if(this.saving) return
+            this.saving = true
+            axios.post('/api/records/update/'+this.record.id, this.record,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Service record updated')
+                this.record = this.emptyRecord()
+                this.update = false
                 this.getRecords()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         deleteRecord(id){
-            axios.get('http://admin.greatergraceag.com/api/records/delete/'+ id, 
+            axios.get('/api/records/delete/'+ id,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Service record deleted')
                 this.getRecords()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
-        }, 
+        },
         deleteSelectedItems() {
             const deletePromises = this.selectedItems.map(id =>
-                axios.delete(`http://admin.greatergraceag.com/api/records/delete/${id}`,           
+                axios.delete(`/api/records/delete/${id}`,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(`${responses.length} record(s) deleted`)
+                this.selectedItems = []
+                this.selectAll = false
             })
             .catch(error => {
-            console.error('Error deleting items', error);
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.getRecords()
             });
         },
         getRecords(){
-            axios.get('http://admin.greatergraceag.com/api/records/', 
+            axios.get('/api/records/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.records =  response.data.reverse()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getCookie(cname) {

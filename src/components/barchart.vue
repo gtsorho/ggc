@@ -62,16 +62,17 @@ export default {
           {
             data: this.monthlyData,
             label: "Total",
-            backgroundColor: "#ffc412",
-            barThickness: "15",
+            backgroundColor: "#233083",
+            hoverBackgroundColor: "#f5b40a",
+            barThickness: 14,
             borderRadius: 500,
             borderSkipped: false,
           },
           {
             data: Array.from({ length: 12 }, () => Math.max(...this.monthlyData) +20),
             label: "Ref Max",
-            backgroundColor: "#d9d9d973",
-            barThickness: "15",
+            backgroundColor: "#eef1f6",
+            barThickness: 14,
             borderRadius: 0,
             borderSkipped: false,
           },
@@ -82,7 +83,11 @@ export default {
       return {
         plugins: {
             tooltip:{
-                enabled:true
+                enabled:true,
+                filter: (item) => item.datasetIndex === 0,
+                backgroundColor: '#0b1437',
+                padding: 10,
+                cornerRadius: 8
             },
           legend: {
             display: false,
@@ -94,8 +99,9 @@ export default {
           x: {
             stacked: true,
             grid: {
-              display: true,
+              display: false,
             },
+            border: { display: false },
           },
           y: {
             stacked: true,
@@ -104,6 +110,7 @@ export default {
             grid: {
               display: true,
             },
+            border: { display: false },
              ticks: {
                 stepSize: 20
             }

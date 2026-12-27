@@ -10,6 +10,9 @@ const record = require('./record')
 const user = require('./user')
 const setting = require('./setting')
 const event = require('./event')
+const device = require('./device')
+const attendance_session = require('./attendance_session')
+const attendance = require('./attendance')
 
 
 
@@ -17,27 +20,16 @@ const event = require('./event')
 require('dotenv').config()
 
 const sequelize = new Sequelize(
-   'ch_db',
-   'clq2aij630fn69sqh642nbirv',
-   'd5R6SnN5qBXkzbI9RMlqBGrg',
+   process.env.DB_NAME,
+   process.env.DB_USER,
+   process.env.DB_PASSWORD,
    {
-      host: 'clq2aij65000gqh9s9b32denl',
-      dialect: 'mysql',
+      host: process.env.DB_HOST,
+      port: process.env.DB_PORT || 3306,
+      dialect: process.env.DB_DIALECT || 'mysql',
       logging: false
    }
 );
-
-// const sequelize = new Sequelize(
-//    'ch_db',
-//    'clq2aij630fn69sqh642nbirv',
-//    'd5R6SnN5qBXkzbI9RMlqBGrg',
-//    {
-//       host: '5.182.33.208',
-//       port: 9002,
-//       dialect: 'mysql',
-//       logging: false
-//    }
-// );
 
 
 const db = {}
@@ -55,6 +47,9 @@ db.record = record(sequelize, DataTypes)
 db.user = user(sequelize, DataTypes)
 db.setting = setting(sequelize, DataTypes)
 db.event = event(sequelize, DataTypes)
+db.device = device(sequelize, DataTypes)
+db.attendance_session = attendance_session(sequelize, DataTypes)
+db.attendance = attendance(sequelize, DataTypes)
 
 
 
@@ -78,10 +73,39 @@ db.expense.belongsTo(db.ledger_head)
 db.debt.belongsTo(db.ledger_head)
 db.record.belongsTo(db.ledger_head)
 
+// Attendance
+db.member.hasMany(db.device, { onDelete: 'CASCADE' })
+db.device.belongsTo(db.member)
+
+db.member.hasMany(db.attendance, { onDelete: 'CASCADE' })
+db.attendance.belongsTo(db.member)
+
+db.attendance_session.hasMany(db.attendance, { onDelete: 'CASCADE' })
+db.attendance.belongsTo(db.attendance_session)
+
+
+// Create the initial admin user from .env if it doesn't exist yet
+async function seedAdminUser() {
+   const username = process.env.SEED_ADMIN_USERNAME
+   const password = process.env.SEED_ADMIN_PASSWORD
+   if (!username || !password) return
+
+   const existing = await db.user.findOne({ where: { username } })
+   if (existing) return
+
+   const bcrypt = require('bcrypt')
+   const hashed = await bcrypt.hash(password, await bcrypt.genSalt(10))
+   await db.user.create({ username, password: hashed, role: 'admin' })
+   console.log(`Seeded admin user "${username}"`)
+}
 
 sequelize.sync({ alter: true,  force: false })
-.then(()=>{
+.then(async ()=>{
     console.log('all ch_db in sync')
+    await seedAdminUser()
+})
+.catch((error) => {
+   console.error('Database sync/seed failed: ', error)
 })
 
 

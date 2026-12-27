@@ -1,5 +1,6 @@
 const _ = require('lodash')
 const db = require('../models')
+const { requireActiveLedgerHead } = require('../utils/activeLedger')
 const Joi = require('joi')
 const {Op, Sequelize } = require("sequelize")
 require('dotenv').config()
@@ -11,9 +12,7 @@ module.exports = {
 
 
     getIncome: async(req, res)=>{
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
         let income = await db.income.findAll({
             where:{ledgerHeadId:activeLedger_head.id}
         })
@@ -21,9 +20,7 @@ module.exports = {
     },
 
     create: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         function validExtOfficer(income){
             const schema = Joi.object({
@@ -122,9 +119,7 @@ module.exports = {
             return regexDate.test(dateString);
         }
 
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         const {searchValue, startDate, endDate} = req.body
 

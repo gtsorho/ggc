@@ -29,11 +29,10 @@
                         </div>
                         <div class="col-md-12 d-flex justify-content-between align-items-end my-2">
                            <div>
-                                <button class="btn btn-sm btn-outline-warning" id="inputName4" v-if="!update" @click="createDebt">Save</button>
-                                <button class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateDebt" id="inputName4" placeholder="john doe">Update</button>
-                                <button class="btn btn-sm btn-success" v-if="update" @click="update = false, debt = {amount:null, date:null, category:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button class="btn btn-sm btn-outline-warning" id="inputName4" v-if="!update" :disabled="saving" @click="createDebt">Save</button>
+                                <button class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateDebt" :disabled="saving" id="inputName4" placeholder="john doe">Update</button>
+                                <button class="btn btn-sm btn-success" v-if="update" @click="update = false, debt = emptyDebt()" id="inputName4" placeholder="john doe">+</button>
                            </div>
-                           <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </div>
                 </div>
@@ -96,23 +95,6 @@
             </div>
         </div>
     </div>
-
-    <!-- Button trigger modal -->
-        <button type="button" ref="errModal" hidden  class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#error">
-        Launch demo modal
-        </button>
-
-        <!-- Modal -->
-        <div class="modal fade" id="error" tabindex="-1" aria-labelledby="errorLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content d-flex">
-                    <div class="modal-body d-flex justify-content-between" style="font-size:13px">
-                        <p class="text-danger p-0 px-1 m-0 border-2 border-start border-danger border-end">error : {{err}}</p>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                </div>
-            </div>
-        </div>
 </template>
 <script>
 import axios from 'axios'
@@ -128,20 +110,12 @@ export default {
     data() {
         return {
             total:0,
-            err:'',
-            msgColor:null,
-            msg:'',
+            saving:false,
             update:false,
             debts:[],
             selectedItems: [],
             selectAll: false,
-            debt:{
-                amount:null,
-                category:null,
-                creditor:null,
-                due:null,
-                paid:null,
-            },
+            debt:this.emptyDebt(),
             category:[
                 'dues', 'rent', 'utilities', 'project', 'allowance'
             ],
@@ -153,6 +127,15 @@ export default {
         if(this.token) this.getDebts()
     },
     methods:{
+        emptyDebt(){
+            return {
+                amount:null,
+                category:null,
+                creditor:null,
+                due:null,
+                paid:null,
+            }
+        },
         assignDebt(data){
             this.debt = data
         },
@@ -164,80 +147,87 @@ export default {
             }
         },
         createDebt(){
-            axios.post('http://admin.greatergraceag.com/api/debts/', this.debt,
+            this.saving = true
+            axios.post('/api/debts/', this.debt,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Debt recorded')
+                this.debt = this.emptyDebt()
                 this.getDebts()
             })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         merge(){
-            axios.get('http://admin.greatergraceag.com/api/debts/merge/',
+            axios.get('/api/debts/merge/',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Debts merged')
                 this.getDebts()
             })
             .catch(error => {
-                this.err = error.response.data
-                this.$refs.errModal.click()
+                this.$toast.error(error)
             })
         },
         getDebts(){
-            axios.get('http://admin.greatergraceag.com/api/debts/',
+            axios.get('/api/debts/',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.debts =  response.data[0].reverse()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         updateDebt(){
-            axios.post('http://admin.greatergraceag.com/api/debts/update/' + this.debt.id,  this.debt,
+            this.saving = true
+            axios.post('/api/debts/update/' + this.debt.id,  this.debt,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Debt updated')
+                this.debt = this.emptyDebt()
+                this.update = false
                 this.getDebts()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         deleteSelectedItems() {
+            const count = this.selectedItems.length
             const deletePromises = this.selectedItems.map(id =>
-                axios.delete(`http://admin.greatergraceag.com/api/debts/delete/${id}`,
+                axios.delete(`/api/debts/delete/${id}`,
                  { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(count === 1 ? '1 record deleted' : `${count} records deleted`)
+                this.selectedItems = []
+                this.selectAll = false
             })
             .catch(error => {
-            console.error('Error deleting items', error);
-            }); 
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.getDebts()
+            });
         },
          deleteItem(id){
-            axios.get('http://admin.greatergraceag.com/api/debts/delete/'+ id,
+            axios.get('/api/debts/delete/'+ id,
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
-                console.log(response.data)
+                this.$toast.success('Debt deleted')
                 this.getDebts()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getCookie(cname) {

@@ -44,6 +44,15 @@ module.exports = (sequelize, DataTypes) => {
             allowNull:false,
             defaultValue:'N/A'
         },
+        // Map pin for where the member lives (optional)
+        latitude: {
+            type: DataTypes.DECIMAL(9, 6),
+            allowNull: true,
+        },
+        longitude: {
+            type: DataTypes.DECIMAL(9, 6),
+            allowNull: true,
+        },
     })
     return member
 }

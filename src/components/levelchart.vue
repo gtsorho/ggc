@@ -53,11 +53,13 @@ data() {
             ctx = chart.ctx;
 
           ctx.restore();
-          var fontSize = (height / 70).toFixed(2);
-          ctx.font = fontSize + "em Raleway";
-          ctx.fillStyle = '#fff';
+          var fontSize = (height / 90).toFixed(2);
+          ctx.font = "600 " + fontSize + "em Inter, sans-serif";
+          ctx.fillStyle = '#0f172a';
           ctx.textBaseline = "middle";
-          var text = `${this.inner}%`, 
+          // Read the live value from the chart data so the label updates after the API responds
+          var raw = Number(chart.data.datasets[0].data[1]);
+          var text = `${Number.isFinite(raw) ? Math.round(raw) : 0}%`,
             textX = Math.round((width - ctx.measureText(text).width) / 2),
             textY = height / 2;
 
@@ -72,6 +74,7 @@ data() {
 </script>
 <style scoped>
 canvas{
-    width:90px !important;
+    width:84px !important;
+    height:84px !important;
 }
 </style>

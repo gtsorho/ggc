@@ -1,5 +1,6 @@
 const _ = require('lodash')
 const db = require('../models')
+const { requireActiveLedgerHead } = require('../utils/activeLedger')
 const Joi = require('joi')
 const {Op, Sequelize } = require("sequelize")
 require('dotenv').config()
@@ -10,9 +11,7 @@ module.exports = {
 
 
     getRecords: async(req, res)=>{
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         let records = await db.record.findAll({
             where:{ledgerHeadId:activeLedger_head.id}
@@ -21,9 +20,7 @@ module.exports = {
     },
 
     create: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         function validExtOfficer(record){
             const schema = Joi.object({
@@ -86,9 +83,7 @@ module.exports = {
     },
      // ***********************************************SEARCH
      search: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where:{active:true}
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         function isValidDate(dateString) {
             const regexDate = /^\d{4}-\d{2}-\d{2}$/;

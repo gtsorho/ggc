@@ -1,5 +1,6 @@
 const _ = require('lodash')
 const db = require('../models')
+const { requireActiveLedgerHead } = require('../utils/activeLedger')
 const Joi = require('joi')
 const {Op, Sequelize } = require("sequelize")
 require('dotenv').config()
@@ -18,9 +19,7 @@ module.exports = {
 
      // ***********************************************SEARCH
      search: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-          where:{active:true},
-        }) 
+        let activeLedger_head = await requireActiveLedgerHead() 
       
         const {startDate, endDate} = req.body
         const whereClause = {

@@ -12,6 +12,7 @@ let upload = multer();
   router.post('/',[authenticateToken, upload.fields([])], cc.create);
   router.post('/update/:id',[authenticateToken, upload.fields([])], cc.update);
   router.get('/delete/:id',authenticateToken, cc.delete);
+  router.delete('/delete/:id',authenticateToken, cc.delete);
   router.post('/search',[authenticateToken,upload.fields([])], cc.search)
   router.get('/upcoming/:noDays', cc.getUpcoming)
 

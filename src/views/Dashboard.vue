@@ -1,91 +1,112 @@
 <template>
-      <div class="row row-cols-1 row-cols-md-3 row-cols-md-3 pt-2 g-4">
-        <div class="col" v-for="(cardx , i) in uppercards" :key="i">
-          <Card   :card="cardx"/>
-        </div>
+  <div class="dashboard">
+    <div class="page-header">
+      <div>
+        <h1>Overview</h1>
+        <p>A snapshot of your church's finances and recent services.</p>
       </div>
-      <div class="row my-4">
-        <div class="col-sm-8 mb-3 mb-sm-0">
-          <div class="card shadow border-0 cardBg">
-            <div class="card-body">
-              <div class="d-flex card-title">
-                <div class="p-2 flex-grow-1 fw-bold text-light">Your Monthly {{chart_cat}}</div>
-                <div class="p-2 " style="font-size:12px">
-                  <select class="form-select form-select-sm" v-model="chart_cat" aria-label="Small select example">
-                    <option selected disabled >Select View</option>
-                    <option value="Expenses">Expenses</option>
-                    <option value="Debt">Debts</option>
-                    <option value="Income">Income</option>
-                    <option value="Tithe">Tithes</option>
-                  </select>
-                </div>
-              </div>
-              <div style="height:200px">
-                <Bar v-if="reports" :monthlyData="monthlyDataToBar"/>
-              </div>
+      <router-link :to="{ name: 'ledgers' }" class="btn btn-sm btn-primary">
+        <i class="bi bi-journal-text me-1"></i> Open ledger
+      </router-link>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      <div class="col" v-for="(cardx , i) in uppercards" :key="i">
+        <Card :card="cardx"/>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mt-1">
+      <div class="col-lg-8">
+        <div class="panel h-100 p-3 p-md-4">
+          <div class="panel-head">
+            <div>
+              <p class="panel-title">Monthly {{ chart_cat }}</p>
+              <p class="panel-subtitle">Totals per month this year</p>
             </div>
+            <select class="form-select form-select-sm w-auto" v-model="chart_cat" aria-label="Chart category">
+              <option disabled>Select view</option>
+              <option value="Expenses">Expenses</option>
+              <option value="Debt">Debts</option>
+              <option value="Income">Income</option>
+              <option value="Tithe">Tithes</option>
+            </select>
           </div>
-        </div>
-        <div class="col-sm-4">
-          <div class="card shadow border-0 cardBg">
-            <div class="card-body">
-              <div class="d-flex card-title">
-                <div class="p-2 flex-grow-1 fw-bold text-light">Most {{pie_cat}} </div>
-                <div class="p-2 " style="font-size:12px">
-                  <select class="form-select form-select-sm" v-model="pie_cat" aria-label="Small select example">
-                    <option selected disabled >Select View</option>
-                    <option value="Expenses">Expenses</option>
-                    <option value="Debt">Debts</option>
-                    <option value="Income">Income</option>
-                  </select>                
-                </div>
-              </div>
-              <div>
-                <Pie v-if="reports" :categoryData="categoryDataToPie" />
-              </div>
-            </div>
+          <div class="chart-box">
+            <Bar v-if="reports" :monthlyData="monthlyDataToBar"/>
+            <div v-else class="skeleton"></div>
           </div>
         </div>
       </div>
-      <div class="card shadow border-0 mt-3 cardBg">
-        <div class="card-body">
-          <div class="d-flex card-title">
-            <div class="p-2 flex-grow-1 fw-bold text-light">Records</div>
-          </div>
-            <div v-if="records.length > 0">
-              <div class="table-responsive my-3 cardBg bg-transparent">
-                  <table class="table-hover  w-100" style="font-size:14px">
-                  <thead>
-                      <tr>
-                          <th scope="col">#</th>
-                          <th scope="col">Attendance</th>
-                          <th scope="col">VIPs</th>
-                          <th scope="col">Offering</th>
-                          <th scope="col">Tithe</th>
-                          <th scope="col">Seed</th>
-                          <th scope="col">Welfare</th>
-                          <th scope="col">ThanksGiving</th>
-                          <th scope="col">Date</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      <tr v-for="(record, i) in records.slice(0, 5)" :key="i">
-                          <td>{{i +1}}</td>
-                          <td>{{record.attendance}}</td>
-                          <td>{{record.vips}}</td>
-                          <td>{{record.offering}}</td>
-                          <td>{{record.tithe}}</td> 
-                          <td>{{record.seed}}</td>
-                          <td>{{record.welfare}}</td>
-                          <td>{{record.thanksgiving}}</td>
-                          <td>{{new Date(record.date).toDateString()}}</td>  
-                      </tr>
-                  </tbody>
-                  </table>
-              </div>        
+      <div class="col-lg-4">
+        <div class="panel h-100 p-3 p-md-4">
+          <div class="panel-head">
+            <div>
+              <p class="panel-title">{{ pie_cat }} by category</p>
+              <p class="panel-subtitle">Where the money goes</p>
             </div>
+            <select class="form-select form-select-sm w-auto" v-model="pie_cat" aria-label="Breakdown category">
+              <option disabled>Select view</option>
+              <option value="Expenses">Expenses</option>
+              <option value="Debt">Debts</option>
+              <option value="Income">Income</option>
+            </select>
+          </div>
+          <div class="chart-box">
+            <Pie v-if="reports" :categoryData="categoryDataToPie" />
+            <div v-else class="skeleton"></div>
+          </div>
         </div>
       </div>
+    </div>
+
+    <!-- Recent records -->
+    <div class="panel mt-3">
+      <div class="panel-head px-3 px-md-4 pt-3 pt-md-4">
+        <div>
+          <p class="panel-title">Recent service records</p>
+          <p class="panel-subtitle">Latest 5 entries</p>
+        </div>
+        <router-link :to="{ name: 'records' }" class="btn btn-sm btn-outline-primary">View all</router-link>
+      </div>
+      <div class="table-responsive mt-2" v-if="records.length > 0">
+        <table class="w-100">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Date</th>
+              <th scope="col">Attendance</th>
+              <th scope="col">VIPs</th>
+              <th scope="col">Offering</th>
+              <th scope="col">Tithe</th>
+              <th scope="col">Seed</th>
+              <th scope="col">Welfare</th>
+              <th scope="col">Thanksgiving</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(record, i) in records.slice(0, 5)" :key="i">
+              <td class="text-secondary">{{ i + 1 }}</td>
+              <td class="fw-semibold">{{ new Date(record.date).toDateString() }}</td>
+              <td>{{ record.attendance }}</td>
+              <td>{{ record.vips }}</td>
+              <td>{{ record.offering }}</td>
+              <td>{{ record.tithe }}</td>
+              <td>{{ record.seed }}</td>
+              <td>{{ record.welfare }}</td>
+              <td>{{ record.thanksgiving }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p>No service records yet.</p>
+      </div>
+    </div>
+  </div>
 </template>
 <script>
 
@@ -114,28 +135,31 @@ export default {
             uppercards:[
               {
                 title:'Total Savings',
-                amount:'GHS 20.4',
-                percentage:95,
-                comment:'Savings counted',
-                color:'#ffc412',
-                bgColor:'#282360'
+                amount:'0.00',
+                percentage:0,
+                comment:'Loading…',
+                color:'#16a34a',
+                icon:'bi-piggy-bank',
+                bgColor:'#e8f7ee'
 
               },
               {
                 title:'Total Owed',
-                amount:'GHS 820.21',
+                amount:'0.00',
                 percentage:0,
-                comment:'02-08 Closest due Date',
-                color:'#a00404',
-                bgColor:'#5c0000'
+                comment:'Loading…',
+                color:'#dc2626',
+                icon:'bi-receipt',
+                bgColor:'#fdecec'
               },
               {
                 title:'Overall Expenses',
-                amount:'GHS 18.2K',
-                percentage:85,
-                comment:'Available to payout',
-                color:'#a00404',
-                bgColor:'#74004b'
+                amount:'0.00',
+                percentage:0,
+                comment:'Loading…',
+                color:'#f5b40a',
+                icon:'bi-cash-coin',
+                bgColor:'#fff4d6'
               }
             ]
         }
@@ -145,11 +169,12 @@ export default {
       if(this.token) {
         this.getReports()
         this.getRecords()
+        this.getClosestDue()
       }
     },
     methods: {
           getRecords(){
-            axios.get('http://admin.greatergraceag.com/api/records/', 
+            axios.get('/api/records/', 
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.records =  response.data
@@ -159,20 +184,76 @@ export default {
             })
         },
         getReports(){
-          axios.post('http://admin.greatergraceag.com/api/dashboards/search','',
+          axios.post('/api/dashboards/search','',
             { headers:{'Authorization': `Bearer ${this.token}`}})
           .then(response => {
-            this.uppercards[0].amount = response.data.lastEntry.balance.toFixed(2)
-            var amount = response.data.totalDebtBalance[0].totalDebtBalance
-            this.uppercards[1].amount = amount == '' || amount == null ? 0 : amount.toFixed(2)
-            this.uppercards[1].percentage = (response.data.totalDebtBalance[0].totalDebtBalance/(response.data.totalDebtBalance[0].totalDebtBalance + response.data.totalPaid[0].totalPaid)) * 100
-            this.uppercards[2].amount = response.data.totalExpensesSum?.toFixed(2) || 0
+            const d = response.data
+            // MySQL returns SUM() results as strings (or null) — normalise everything to numbers
+            const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
 
-            this.reports = response.data
+            const balance = num(d.lastEntry?.balance)
+            const received = num(d.totalIncomeSum) + num(d.totalTitheSum)
+            const expenses = num(d.totalExpensesSum)
+            const owed = num(d.totalDebtBalance?.[0]?.totalDebtBalance)
+            const paid = num(d.totalPaid?.[0]?.totalPaid)
+
+            const [savings, debt, spend] = this.uppercards
+
+            // Savings: share of everything received (income + tithes) not spent on expenses
+            savings.amount = balance.toFixed(2)
+            savings.percentage = received > 0 ? this.clampPct(((received - expenses) / received) * 100) : 0
+            savings.comment = received > 0
+              ? `${savings.percentage}% of income & tithes kept`
+              : 'No income or tithes recorded yet'
+
+            // Debt: share of all debt that is still unpaid
+            debt.amount = owed.toFixed(2)
+            debt.percentage = (owed + paid) > 0 ? this.clampPct((owed / (owed + paid)) * 100) : 0
+
+            // Expenses: share of everything received that has been spent
+            spend.amount = expenses.toFixed(2)
+            spend.percentage = received > 0 ? this.clampPct((expenses / received) * 100) : 0
+            spend.comment = received > 0
+              ? `${spend.percentage}% of income & tithes spent`
+              : 'No income or tithes recorded yet'
+
+            this.reports = d
           })
           .catch(error =>{
               console.log(error)
           })
+        },
+        // Next upcoming due date among debts that still have a balance
+        getClosestDue(){
+          axios.get('/api/debts/',
+            { headers:{'Authorization': `Bearer ${this.token}`}})
+          .then(response => {
+            const debts = Array.isArray(response.data?.[0]) ? response.data[0] : []
+            const outstanding = (x) => Number(x.merged ? x.balance : x.amount) || 0
+            const startOfToday = new Date().setHours(0, 0, 0, 0)
+            const dues = debts
+              .filter(x => x.due && outstanding(x) > 0)
+              .map(x => new Date(x.due))
+              .filter(dt => !isNaN(dt))
+            const upcoming = dues.filter(dt => dt >= startOfToday).sort((a, b) => a - b)
+            const overdue = dues.filter(dt => dt < startOfToday).length
+
+            const card = this.uppercards[1]
+            if (upcoming.length) {
+              card.comment = `Next due ${upcoming[0].toDateString()}` + (overdue ? ` · ${overdue} overdue` : '')
+            } else if (overdue) {
+              card.comment = `${overdue} debt${overdue > 1 ? 's' : ''} overdue`
+            } else {
+              card.comment = 'No unpaid debts due'
+            }
+          })
+          .catch(error =>{
+              this.uppercards[1].comment = 'Due dates unavailable'
+              console.log(error)
+          })
+        },
+        clampPct(value){
+          return Math.round(Math.min(100, Math.max(0, value)))
         },
         getCookie(cname) {
         let name = cname + "=";
@@ -216,39 +297,23 @@ export default {
 }
 </script>
 <style scoped>
-    .btn-secondary{
-      background-color:  #e4e4e4;
-      border:none;
-      color: #000;
-      }
-    .bi{
-      padding-inline: 1px;
-    }
-    body{
-        min-height: 100vh;
-        min-height: -webkit-fill-available;
-        background-color: rgb(230, 230, 230) !important;
-    }
-    .dropdown-item{
-        font-size: 12px;
-    }
-    .btn-light:focus{
-    color: #000;
-    background-color: #fbf9f9;
-    border-color: #f9fafb;
-    box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 0%) !important;
-    }
-    table td{
-      background: transparent;
-    }
-
-    table th{
-      background: #000633;
-      color:#fff;
-    }
-
-    table td{
-      padding-block: 8px !important; 
-    }
-
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.chart-box { position: relative; min-height: 200px; }
+.skeleton {
+  height: 200px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f1f4f9 25%, #e8ecf3 37%, #f1f4f9 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--ggc-text-3); }
+.empty-state .bi { font-size: 1.8rem; display: block; margin-bottom: .4rem; }
+.empty-state p { margin: 0; font-size: .88rem; }
 </style>

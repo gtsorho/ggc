@@ -19,6 +19,7 @@ let upload = multer();
 
   router.post('/update/:id', [authenticateToken, upload.fields([])], cc.update);
   router.get('/delete/:id', authenticateToken, cc.delete);
+  router.delete('/delete/:id', authenticateToken, cc.delete);
 
   router.post('/ledgerhead/update/:id', [authenticateToken, upload.fields([])], cc.updateLedgerHead);
   router.get('/ledgerhead/delete/:id', authenticateToken, cc.deleteLedgerHead);

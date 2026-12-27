@@ -5,6 +5,9 @@ const {Op, Sequelize } = require("sequelize")
 require('dotenv').config()
 const path = require('path');
 const axios = require('axios');
+const { issueDevice } = require('../utils/device')
+const { sendSms } = require('../utils/sms')
+const { joiPhone } = require('../utils/phone')
 
 
 module.exports = {
@@ -16,28 +19,36 @@ module.exports = {
     },
 
     create: async (req, res) => {
+        // The public sign-up page sets register_device so the member's phone is
+        // linked for attendance check-in. Admin-created members don't link a device.
+        const registerDevice = req.body.register_device === true || req.body.register_device === 'true'
+        delete req.body.register_device
+
         function validExtOfficer(member){
             const schema = Joi.object({
                 name:Joi.string().required(),
-                phone:Joi.string().required(),
-                phone_two: Joi.string().allow(null),
+                phone: joiPhone().required(),
+                phone_two: joiPhone().allow(null, ''),
                 dob: Joi.date().required(),
                 status: Joi.string().valid('married', 'single','child'),
                 ministry: Joi.string().required(),
                 department: Joi.string().required(),
                 cell: Joi.string().required(),
                 location: Joi.string().required(),
-                profession: Joi.string().allow(null)
+                profession: Joi.string().allow(null),
+                latitude: Joi.number().min(-90).max(90).allow(null),
+                longitude: Joi.number().min(-180).max(180).allow(null)
             })
             return schema.validate(member)
         }
-        const validate = validExtOfficer(req.body) 
+        const validate = validExtOfficer(req.body)
         if (validate.error) return res.status(400).send(validate.error.details[0].message)
 
-         member = {
+        // Phones come from the validated value, which holds the normalised format
+        let member = {
             'name': req.body.name,
-            'phone': req.body.phone,
-            'phone_two': req.body.phone_two,
+            'phone': validate.value.phone,
+            'phone_two': validate.value.phone_two || null,
             'dob': req.body.dob,
             'status': req.body.status,
             'location': req.body.location,
@@ -45,10 +56,16 @@ module.exports = {
             'ministry': req.body.ministry,
             'cell': req.body.cell,
             'department': req.body.department,
-
+            'latitude': req.body.latitude ?? null,
+            'longitude': req.body.longitude ?? null,
         }
 
         member = await db.member.create(member)
+
+        if (registerDevice) {
+            const deviceToken = await issueDevice(req, res, member.id)
+            return res.send({ ...member.toJSON(), deviceToken })
+        }
 
         res.send(member)
     }, 
@@ -57,8 +74,8 @@ module.exports = {
         function validExtOfficer(member){
             const schema = Joi.object({
                 name:Joi.string().allow(null),
-                phone:Joi.string().allow(null),
-                phone_two: Joi.string().allow(null),
+                phone: joiPhone(),
+                phone_two: joiPhone().allow(null, ''),
                 dob: Joi.date().allow(null),
                 status: Joi.string().valid('married', 'single','child'),
                 ministry: Joi.string().allow(null),
@@ -69,13 +86,13 @@ module.exports = {
             }).unknown(true)
             return schema.validate(member)
         }
-        const validate = validExtOfficer(req.body) 
+        const validate = validExtOfficer(req.body)
         if (validate.error) return res.status(400).send(validate.error.details[0].message)
 
-         member = {
+        let member = {
             'name': req.body.name,
-            'phone': req.body.phone,
-            'phone_two': req.body.phone_two,
+            'phone': validate.value.phone,
+            'phone_two': validate.value.phone_two === undefined ? undefined : (validate.value.phone_two || null),
             'dob': req.body.dob,
             'status': req.body.status,
             'location': req.body.location,
@@ -91,6 +108,23 @@ module.exports = {
 
         res.send(member)
     }, 
+    // Admin sets/moves/clears a member's map pin. Send nulls to remove it.
+    setLocation: async (req, res) => {
+        const schema = Joi.object({
+            latitude: Joi.number().min(-90).max(90).allow(null).required(),
+            longitude: Joi.number().min(-180).max(180).allow(null).required()
+        })
+        const { value, error } = schema.validate(req.body, { stripUnknown: true })
+        if (error) return res.status(400).send(error.details[0].message)
+
+        const member = await db.member.findByPk(req.params.id)
+        if (!member) return res.status(404).send('member not found')
+        member.latitude = value.latitude
+        member.longitude = value.longitude
+        await member.save()
+        res.send(member)
+    },
+
     delete: async(req, res) =>{
        let member = await db.member.destroy({
             where: {
@@ -131,20 +165,10 @@ module.exports = {
      
         res.send(searchResults)
     },
-    sendMessage: async (req, res) => { 
-        axios.post('https://api.mnotify.com/api/sms/quick?key=tAUkX60KwFyFKzxCv4YZKdGH3', 
-        {
-            recipient: [req.body.recipient],
-            sender: 'GGC A/G',
-            message: req.body.message,
-            is_schedule: 'false',
-            schedule_date: ''
-        })
-        .then(response => {
-            res.send(response.data)
-        })
-        .catch(error =>{
-            console.log(error)
-        })
+    // Errors (with Arkesel's reason) go to the error handler in server.js,
+    // which sends the message text so the page can show it in a toast
+    sendMessage: async (req, res) => {
+        const data = await sendSms(req.body.recipient, req.body.message)
+        res.send({ ...data, message: 'Message sent successfully' })
     }
 }   

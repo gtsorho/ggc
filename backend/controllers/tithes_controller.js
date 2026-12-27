@@ -1,5 +1,6 @@
 const _ = require('lodash')
 const db = require('../models')
+const { requireActiveLedgerHead } = require('../utils/activeLedger')
 const Joi = require('joi')
 const { Op, Sequelize } = require("sequelize")
 require('dotenv').config()
@@ -7,15 +8,14 @@ const path = require('path');
 const lc = require('./ledger_controller')
 const mc = require('./members_controller')
 const axios = require('axios')
+const { sendSms } = require('../utils/sms')
 
 
 module.exports = {
 
 
     getTithes: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where: { active: true }
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         let tithes = await db.tithe.findAll({
             where: { ledgerHeadId: activeLedger_head.id },
@@ -25,9 +25,7 @@ module.exports = {
     },
 
     create: async (req, res) => {
-        let activeLedger_head = await db.ledger_head.findOne({
-            where: { active: true }
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         function validExtOfficer(tithe) {
             const schema = Joi.object({
@@ -122,27 +120,16 @@ module.exports = {
 
             if (messageOnTithe.value === 'true' || messageOnTithe.value == true) {
                 let body = {
-                    sender: "GGC A/G",
+                    sender: process.env.SMS_SENDER_ID,
                     recipients: tithes.map(tithe => tithe.member.phone),
                     message: `Hello ${tithes.map(tithe => tithe.member.name.split(' ')[0])}, \n\nYour Receipt TTE0${tithes.map(tithe => tithe.id)} of Tithe Paid: GHS${tithes.map(tithe => tithe.amount.toFixed(2))}.\nDate:${(tithes.map(tithe => new Date(tithe.date).toDateString()))} \n\n Thank you and have a Blessed Week`
                 }
 
-                const config = {
-                    method: 'post',
-                    url: 'https://sms.arkesel.com/api/v2/sms/send',
-                    headers: {
-                        'api-key': 'UUZ1SGFQd3lvblBMVWlpUXBaaFc'
-                    },
-                    data: body
-                };
-
-                axios(config)
-                    .then(function (response) {
-                        console.log(JSON.stringify(response.data));
-                    })
-                    .catch(function (error) {
-                        console.log(error);
-                    });
+                // Fire-and-forget: a failed SMS shouldn't fail the tithe merge.
+                // sendSms converts numbers to the 233... format Arkesel needs.
+                sendSms(body.recipients, body.message)
+                    .then(data => console.log('Tithe SMS sent:', JSON.stringify(data)))
+                    .catch(error => console.error('Tithe SMS failed:', error.message));
 
 
                 // End send sms****************************************
@@ -162,9 +149,7 @@ module.exports = {
             return regexDate.test(dateString);
         }
 
-        let activeLedger_head = await db.ledger_head.findOne({
-            where: { active: true }
-        })
+        let activeLedger_head = await requireActiveLedgerHead()
 
         const { searchValue, startDate, endDate } = req.body;
 

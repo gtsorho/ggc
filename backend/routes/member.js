@@ -12,6 +12,8 @@ let upload = multer();
   router.post('/',upload.fields([]), cc.create);
   router.post('/update/:id', [authenticateToken,upload.fields([])], cc.update);
   router.get('/delete/:id', authenticateToken, cc.delete);
+  router.delete('/delete/:id', authenticateToken, cc.delete);
+  router.post('/location/:id', authenticateToken, cc.setLocation);
   router.post('/search',[authenticateToken,upload.fields([])], cc.search)
   router.post('/send', [authenticateToken,upload.fields([])], cc.sendMessage)
 

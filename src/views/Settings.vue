@@ -1,30 +1,38 @@
 <template >
-    <div class="container  ">
-        <div class="row  p-2">
-            <div class=" col-12 col-md-4 mx-2 ">
-                <div class="container ">
-                    <form class="row cardBg needs-validation py-2"    >
+    <div class="container-fluid px-0">
+        <div class="row g-3">
+            <div class="col-12 col-lg-4">
+                <h2 class="section-title"><i class="bi bi-person-gear"></i> Users</h2>
+                <div>
+                    <form class="row cardBg needs-validation mx-0 p-3" @submit.prevent>
                         <div class="col-md-12">
                             <label for="inputName4" class="form-label">Username</label>
                             <input type="text" required v-model="user.username"  class="form-control form-control-sm" id="inputName4" placeholder="johndoe">
                         </div>
                         <div class="col-md-12">
-                            <label for="inputName4" class="form-label">Password</label>
-                            <input type="password" required v-model="user.password" class="form-control form-control-sm" id="inputName4" placeholder="*********">
+                            <label for="userRole" class="form-label">Role</label>
+                            <select id="userRole" v-model="user.role" class="form-select form-select-sm">
+                                <option value="officer">Officer — members, map, attendance, events</option>
+                                <option value="admin">Admin — full access incl. finance</option>
+                            </select>
                         </div>
-                        <div class="col-md-12" v-if="!update">
-                            <label for="inputName4" class="form-label">Confirm Password</label>
-                            <input type="password" required v-model="user.repeat_password" class="form-control form-control-sm" id="inputName5" placeholder="**********">
+                        <div class="col-md-12">
+                            <label for="userPassword" class="form-label">Password <span v-if="update" class="text-secondary fw-normal">(leave blank to keep)</span></label>
+                            <input type="password" :required="!update" v-model="user.password" class="form-control form-control-sm" id="userPassword" autocomplete="new-password" placeholder="*********">
                         </div>
-                         <div class="col-md-2 p-2 d-flex align-items-end ">
-                            <button class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" @click="createUser()" placeholder="john doe">Save</button>
+                        <div class="col-md-12">
+                            <label for="userPassword2" class="form-label">Confirm Password</label>
+                            <input type="password" :required="!update" v-model="user.repeat_password" class="form-control form-control-sm" id="userPassword2" autocomplete="new-password" placeholder="**********">
+                        </div>
+                         <div class="col-12 d-flex gap-2 align-items-end">
+                            <button class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" type="submit" :disabled="saving" @click="createUser()" placeholder="john doe">Save</button>
                             <button class="btn btn-sm btn-outline-info mx-1" @click="updateUser" v-else id="inputName4"  placeholder="john doe">update</button>
-                            <button class="btn btn-sm btn-success" v-if="update" @click="update = false, user={ username:null, password:null, repeat_password:null}" id="inputName4" placeholder="john doe">+</button>
+                            <button class="btn btn-sm btn-success" v-if="update" @click="update = false, user = emptyUser()" id="inputName4" placeholder="john doe">+</button>
                         </div>
                     </form>
                 </div>
                 <div>
-                    <div class="table-responsive my-3 cardBg px-2">
+                    <div class="table-responsive my-3 cardBg">
                         <table class="w-100 table-hover " style="font-size:14px">
                         <thead>
                             <tr>
@@ -33,7 +41,8 @@
                                 </th>
                                 <th scope="col">#</th>
                                 <th scope="col">Username</th>
-                                <th scope="col" class="d-flex justify-content-center ">   
+                                <th scope="col">Role</th>
+                                <th scope="col" class="d-flex justify-content-center ">
                                     <button class="btn btn-outline-danger btn-sm" v-if="selectAll || selectedItems.length > 0" @click="deleteSelectedItems" ><i class="bi bi-trash3"></i></button>
                                     <i class="bi bi-three-dots" v-else></i>                                 
                                 </th>
@@ -48,6 +57,9 @@
                                 </td>
                                 <td>{{i +1}}</td>
                                 <td>{{user.username}}</td>
+                                <td>
+                                    <span class="chip" :class="user.role === 'admin' ? 'chip-warning' : 'chip-info'">{{ user.role }}</span>
+                                </td>
                                 <td class="d-flex justify-content-center ">
                                     <button class="btn-outline-warning btn btn-sm m-1" @click="assignUser(user)"><i class="bi bi-pencil-square"></i></button>
                                     <button class="btn btn-outline-danger btn-sm m-1" @click="deleteUser(user.id)" ><i class="bi bi-trash3"></i></button>
@@ -59,7 +71,8 @@
                 </div>
             </div>
             
-            <div class="col ">
+            <div class="col-12 col-lg-8">
+                <h2 class="section-title"><i class="bi bi-sliders"></i> Configuration</h2>
                 <div class="accordion" id="accordionExample">
                     <div class="accordion-item">
                         <h2 class="accordion-header">
@@ -96,11 +109,10 @@
                                 </div>
                                 <div class="col-md-12 p-2 d-flex justify-content-between align-items-end ">
                                     <div>
-                                        <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!updateHead" id="inputName4" @click="createLedger()"  placeholder="john doe">Save</button>
-                                        <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" @click="updateLedgerHead" v-else id="inputName4"  placeholder="john doe">update</button>
-                                        <button style="width:1in" class="btn btn-sm btn-success" v-if="updateHead" @click="updateHead = false, ledgerhead={ title:null, account_name:null, account_no:null, start_bal:null, active:false}" id="inputName4" placeholder="john doe">+</button>
+                                        <button style="width:1in" class="btn btn-sm btn-outline-warning" v-if="!updateHead" id="inputName4" :disabled="savingHead" @click="createLedger()"  placeholder="john doe">Save</button>
+                                        <button style="width:1in" class="btn btn-sm btn-outline-info mx-1" :disabled="savingHead" @click="updateLedgerHead" v-else id="inputName4"  placeholder="john doe">update</button>
+                                        <button style="width:1in" class="btn btn-sm btn-success" v-if="updateHead" @click="updateHead = false, ledgerhead = emptyLedgerHead()" id="inputName4" placeholder="john doe">+</button>
                                     </div>
-                                    <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                                 </div>
                             </div>
                         </div>
@@ -117,7 +129,7 @@
                         </h2>
                         <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
                             <div class="accordion-body">
-                                <button class="btn btn-sm rounded-pill m-2 bg-next float-end text-light" @click="updateSettings">Save</button>
+                                <div class="d-flex justify-content-end mb-3"><button class="btn btn-sm btn-primary px-4" :disabled="savingSettings" @click="updateSettings"><i class="bi bi-check2 me-1"></i>Save settings</button></div>
                                 <div v-for="(setting, i) in settings" :key="i">
                                     <div class="row mb-3" v-if="setting.datatype == 'string' || setting.datatype == 'number'">
                                         <label for="inputName4" class="col-sm-2 col-form-label">{{setting.tag}}</label>
@@ -172,21 +184,12 @@ export default {
             users:[],
             selectedItems: [],
             settings: [],
-            msgColor:null,
-            msg:'',
+            saving:false,
+            savingHead:false,
+            savingSettings:false,
             selectAll: false,
-            user:{
-                user:null,
-                password:null,
-                repeat_password:null,
-            },
-            ledgerhead:{
-                account_name:null,
-                account_no:null,
-                title:null,
-                start_bal:null,
-                active:false,
-            },
+            user: this.emptyUser(),
+            ledgerhead: this.emptyLedgerHead(),
             ledgerheads: [],
             token:null
         }
@@ -208,7 +211,8 @@ export default {
             }
         },
         assignUser(data){
-            this.user = data
+            // Copy so editing the form doesn't change the table row before saving
+            this.user = { id: data.id, username: data.username, role: data.role || 'officer', password: '', repeat_password: '' }
             this.update = true
         },
         assignLedgerHead(data){
@@ -218,162 +222,201 @@ export default {
         getType(index){
             return this.typeofDept[index]
         },
-        createUser(e){
-            e.preventDefault();
-            
-            axios.post('http://admin.greatergraceag.com/api/users/', this.user,
+        emptyUser(){
+            return {
+                username:null,
+                role:'officer',
+                password:null,
+                repeat_password:null,
+            }
+        },
+        emptyLedgerHead(){
+            return {
+                account_name:null,
+                account_no:null,
+                title:null,
+                start_bal:null,
+                active:false,
+            }
+        },
+        createUser(){
+            // the form uses @submit.prevent, so no event handling needed here
+            if(this.saving) return
+            this.saving = true
+            axios.post('/api/users/', this.user,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('User created')
+                this.user = this.emptyUser()
                 this.getUsers()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         createLedger(){
+            if(this.savingHead) return
+            this.savingHead = true
             delete this.ledgerhead.active
-            axios.post('http://admin.greatergraceag.com/api/ledgers/ledgerhead', this.ledgerhead,
+            axios.post('/api/ledgers/ledgerhead', this.ledgerhead,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Ledger head created')
+                this.ledgerhead = this.emptyLedgerHead()
                 this.getLedgerHeads()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.ledgerhead.active = false
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.savingHead = false
             })
         },
         updateUser(){
-            axios.post('http://admin.greatergraceag.com/api/users/update/'+ this.user.id, this.user,
+            // NOTE: the backend user update handler currently never sends a
+            // response, so this promise may not settle until a timeout.
+            axios.post('/api/users/update/'+ this.user.id, this.user,
                       { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('User updated')
+                this.user = this.emptyUser()
+                this.update = false
                 this.getUsers()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
             })
         },
         deleteUser(id){
-            axios.get('http://admin.greatergraceag.com/api/users/delete/'+ id,
+            axios.get('/api/users/delete/'+ id,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('User deleted')
                 this.getUsers()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         updateLedgerHead(){
-            axios.post('http://admin.greatergraceag.com/api/ledgers/ledgerhead/update/'+ this.ledgerhead.id, this.ledgerhead,
+            if(this.savingHead) return
+            this.savingHead = true
+            axios.post('/api/ledgers/ledgerhead/update/'+ this.ledgerhead.id, this.ledgerhead,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Ledger head updated')
+                this.ledgerhead = this.emptyLedgerHead()
+                this.updateHead = false
                 this.getLedgerHeads()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.savingHead = false
             })
         },
         deleteLedgerHead(id){
             var result = confirm("Do you want to perform this action?");
             if(result){
-                axios.get('http://admin.greatergraceag.com/api/ledgers/ledgerhead/delete/'+ id,
+                axios.get('/api/ledgers/ledgerhead/delete/'+ id,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
                 .then(response => {
+                    this.$toast.success('Ledger head deleted')
+                    if(this.ledgerhead.id === id){
+                        this.ledgerhead = this.emptyLedgerHead()
+                        this.updateHead = false
+                    }
                     this.getLedgerHeads()
                 })
                 .catch(error =>{
-                    console.log(error)
+                    this.$toast.error(error)
                 })
             }
         },
 
         deleteSelectedItems() {
             const deletePromises = this.selectedItems.map(user =>
-                axios.delete(`http://admin.greatergraceag.com/api/users/delete/${user.id}`,           
+                axios.delete(`/api/users/delete/${user.id}`,
                 { headers:{'Authorization': `Bearer ${this.token}`}}));
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(`${responses.length} user(s) deleted`)
+                this.selectedItems = []
+                this.selectAll = false
             })
             .catch(error => {
-            console.error('Error deleting items', error);
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.getUsers()
             });
         },
         getUsers(){
-            axios.get('http://admin.greatergraceag.com/api/users/',
+            axios.get('/api/users/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.users =  response.data
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getSettings(){
-            axios.get('http://admin.greatergraceag.com/api/settings/',
+            axios.get('/api/settings/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.settings =  response.data
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         updateSettings(){
+            if(this.savingSettings) return
+            this.savingSettings = true
             const updatePromises = this.settings.map(setting =>
-                axios.post(`http://admin.greatergraceag.com/api/settings/update/${setting.id}`, setting,
+                axios.post(`/api/settings/update/${setting.id}`, setting,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(updatePromises)
             .then(responses => {
-                console.log('successfully', responses);
+                this.$toast.success('Settings saved')
             })
             .catch(error => {
-                console.error('error', error);
-            }); 
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.savingSettings = false
+            });
         },
         getLedgerHeads(){
-            axios.get('http://admin.greatergraceag.com/api/ledgers/ledgerheads',
+            axios.get('/api/ledgers/ledgerheads',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.ledgerheads =  response.data
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         alert(data){
             var result = confirm("Do you want to perform this change?\nNo need to save after!");
             if (result) {
-                axios.get('http://admin.greatergraceag.com/api/ledgers/setactive/'+ data.id,
+                axios.get('/api/ledgers/setactive/'+ data.id,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
                 .then(response => {
+                    this.$toast.success(`'${data.title}' is now the active ledger`)
                     this.getLedgerHeads()
                 })
                 .catch(error =>{
-                    console.log(error)
+                    data.active = false
+                    this.$toast.error(error)
+                    this.getLedgerHeads()
                 })
             } else {
                 this.getLedgerHeads()
@@ -406,19 +449,15 @@ export default {
 }
 </script>
 <style scoped>
-    .accordion-button{
-        background-image: linear-gradient(198deg, #01001c, #000633) !important;
-        color:#bababa
-    }
-    .accordion-button:focus{
-        border-color: none
-    }
-    .accordion-button:not(.collapsed) {
-        background-image: linear-gradient(198deg, #01001c, #000633) !important;
-        color:#bababa
-    }
-    .accordion-collapse{
-        background: #000633d1 ;
-        color:#bababa
-    }
+.section-title {
+    font-size: .8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--ggc-text-3);
+    margin: 0 0 .75rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
 </style>

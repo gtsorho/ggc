@@ -20,11 +20,10 @@
                         </div>
                          <div class="col-md-12 d-flex align-items-end justify-content-between my-2 ">
                             <div>
-                                <button class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" @click="createTithe" type="submit" >Save</button>
-                                <button class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateTithe" id="inputName4" placeholder="john doe">Update</button>
-                                <button class="btn btn-sm btn-success" v-if="update" @click="update = false, tithe = {amount:0, date:null, memberId:null}" id="inputName4" placeholder="john doe">+</button>
+                                <button class="btn btn-sm btn-outline-warning" v-if="!update" id="inputName4" @click="createTithe" :disabled="saving" type="submit" >Save</button>
+                                <button class="btn btn-sm btn-outline-primary mx-1" v-if="update" @click="updateTithe" :disabled="saving" id="inputName4" placeholder="john doe">Update</button>
+                                <button class="btn btn-sm btn-success" v-if="update" @click="update = false, tithe = emptyTithe()" id="inputName4" placeholder="john doe">+</button>
                             </div>
-                            <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{msg}}</p>
                         </div>
                     </div>
                 </div>
@@ -103,13 +102,8 @@ export default {
             members:[],
             selectedItems: [],
             selectAll: false,
-            msgColor:null,
-            msg:'',
-            tithe:{
-                memberId:null,
-                amount:0,
-                date:null
-            },
+            saving:false,
+            tithe:this.emptyTithe(),
             tithes:[],
             token:null
         }
@@ -122,6 +116,13 @@ export default {
         }
     },
     methods:{
+        emptyTithe(){
+            return {
+                memberId:null,
+                amount:0,
+                date:null
+            }
+        },
          selectAllItems() {
             if (this.selectAll) {
                 this.selectedItems = this.tithes.map(tithe => tithe.id);
@@ -133,91 +134,100 @@ export default {
             this.tithe = data
         },
         createTithe(){
-            axios.post('http://admin.greatergraceag.com/api/tithes/', this.tithe,
+            this.saving = true
+            axios.post('/api/tithes/', this.tithe,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                const extra = response.data && typeof response.data.message === 'string' ? ' ' + response.data.message : ''
+                this.$toast.success('Tithe recorded' + extra)
+                this.tithe = this.emptyTithe()
                 this.getTithes()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         merge(){
-            axios.get('http://admin.greatergraceag.com/api/tithes/merge/',
+            axios.get('/api/tithes/merge/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Tithes merged')
                 this.getTithes()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getTithes(){
-            axios.get('http://admin.greatergraceag.com/api/tithes/',
+            axios.get('/api/tithes/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.tithes =  response.data.reverse()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         getMembers(){
-            axios.get('http://admin.greatergraceag.com/api/members/',
+            axios.get('/api/members/',
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
                 this.members =  response.data
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
         },
         updateTithe(){
-            console.log(this.tithe)
-            axios.post('http://admin.greatergraceag.com/api/tithes/update/' + this.tithe.id,  this.tithe,
+            this.saving = true
+            axios.post('/api/tithes/update/' + this.tithe.id,  this.tithe,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Tithe updated')
+                this.tithe = this.emptyTithe()
+                this.update = false
                 this.getTithes()
                 })
             .catch(error =>{
-                this.msg = error.response.data
-				this.msgColor = 'text-danger'
-				setInterval(() => {
-					this.msg = ''
-					this.msgColor = null
-				}, 5000);
-                // console.log(error)
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.saving = false
             })
         },
         deleteSelectedItems() {
+            const count = this.selectedItems.length
             const deletePromises = this.selectedItems.map(id =>
-                axios.delete(`http://admin.greatergraceag.com/api/tithes/delete/${id}`,
+                axios.delete(`/api/tithes/delete/${id}`,
                 { headers:{'Authorization': `Bearer ${this.token}`}})
             );
             Promise.all(deletePromises)
             .then(responses => {
-            console.log('Items deleted successfully', responses);
+                this.$toast.success(count === 1 ? '1 record deleted' : `${count} records deleted`)
+                this.selectedItems = []
+                this.selectAll = false
             })
             .catch(error => {
-            console.error('Error deleting items', error);
-            }); 
+                this.$toast.error(error)
+            })
+            .finally(() => {
+                this.getTithes()
+            });
         },
          deleteItem(id){
-            axios.get('http://admin.greatergraceag.com/api/tithes/delete/'+ id,
+            axios.get('/api/tithes/delete/'+ id,
             { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
+                this.$toast.success('Tithe deleted')
                 this.getTithes()
             })
             .catch(error =>{
-                console.log(error)
+                this.$toast.error(error)
             })
-        }, 
+        },
         getCookie(cname) {
         let name = cname + "=";
         let ca = document.cookie.split(';');

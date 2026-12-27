@@ -13,41 +13,41 @@
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
                 </div>
                 <div class="offcanvas-body px-4">
-                    <div class="form-check form-switch mb-5">
+                    <div class="form-check form-switch mb-4">
                         <input class="form-check-input" type="checkbox" v-model="transactionType" role="switch"
                             id="flexSwitchCheckChecked">
                         <label class="form-check-label" for="flexSwitchCheckChecked">Record <span
-                                class="px-2 py-1 fw-light rounded-pill text-light"
-                                :class="transactionType ? 'bg-warning' : 'bg-success'">Transaction {{ transactionType ?
+                                class="chip ms-1"
+                                :class="transactionType ? 'chip-warning' : 'chip-success'">Transaction {{ transactionType ?
                                 'from' : 'into' }}</span> Account</label>
                     </div>
                     <div
                         class="row row-cols-1 row-cols-sm-1 row-cols-md-1  d-flex justify-content-center align-items-center">
                         <div class="col my-3">
                             <label class="form-label" for="autoSizingInput">Description</label>
-                            <textarea class="form-control  form-control-sm rounded-2 border-0" cols="6"
+                            <textarea class="form-control form-control-sm" cols="6"
                                 v-model="transaction.description" id="autoSizingInput"
                                 placeholder="JoLorem ipsum, dolor sit amet consectetur adipisicing elit. Facilis mi"></textarea>
                         </div>
                         <div class="col my-3" v-if="transactionType">
                             <label class="form-label" for="autoSizingInputGroup">Debit Amount</label>
                             <input type="text" v-model.number="transaction.debit"
-                                class="form-control  form-control-sm rounded-pill border-0" id="autoSizingInputGroup"
+                                class="form-control form-control-sm" id="autoSizingInputGroup"
                                 placeholder="eg 0.00">
                         </div>
                         <div class="col my-3" v-if="!transactionType">
                             <label class="form-label" for="autoSizingInputGroup">Credit Amount</label>
                             <input type="text" v-if="!transactionType" v-model.number="transaction.credit"
-                                class="form-control  form-control-sm  border-0" id="autoSizingInputGroup"
+                                class="form-control form-control-sm" id="autoSizingInputGroup"
                                 placeholder="eg 0.00">
                         </div>
                         <div class="col my-3">
                             <label for="inputAddress2" class="form-label">Category</label>
                             <input type="text" v-if="!transactionType" disabled value="Other Income"
-                                class="form-control form-control-sm rounded-pill " id="inputAddress2"
+                                class="form-control form-control-sm" id="inputAddress2"
                                 placeholder="Bill">
                             <select v-else v-model="transaction.category"
-                                class="form-select form-control   form-select-sm" aria-label="Small select example">
+                                class="form-select form-select-sm" aria-label="Small select example">
                                 <option v-for="(category, i) in categories" :key="i" :value="category">{{ category }}
                                 </option>
                             </select>
@@ -72,14 +72,13 @@
                     </div>
                     <div class=" d-flex justify-content-between">
                         <div>
-                            <button v-if="!update" :class="transactionType ? 'bg-warning' : 'bg-success'"
-                                @click="addTransaction"
-                                class="btn  text-light btn-sm rounded-pill px-5 mt-4">{{ transactionType ? 'Debit' :
+                            <button v-if="!update" :class="transactionType ? 'btn-warning' : 'btn-success'"
+                                :disabled="saving" @click="addTransaction"
+                                class="btn btn-sm px-5 mt-4">{{ transactionType ? 'Debit' :
                                 'Credit'}}</button>
-                            <button v-else @click="updateLedger"
-                                class="btn bg-warning text-light btn-sm rounded-pill px-5 mt-4">Update</button>
+                            <button v-else :disabled="saving" @click="updateLedger"
+                                class="btn btn-warning btn-sm px-5 mt-4">Update</button>
                         </div>
-                        <p :class="msgColor" class="text-capitalize my-auto  d-block" style="font-size:13px">{{ msg }}</p>
                     </div>
                 </div>
             </div>
@@ -107,17 +106,8 @@ export default {
         return {
             loading: false,
             update: false,
-            msgColor: null,
-            msg: '',
-            transaction: {
-                category: null,
-                description: '',
-                account_no: null,
-                receivable_src: '',
-                payable_dest: '',
-                credit: 0,
-                debit: 0
-            },
+            saving: false,
+            transaction: this.emptyTransaction(),
             ledgerhead: {},
             transactions: [],
             transactionType: true,
@@ -140,36 +130,50 @@ export default {
             }
             this.update = true
         },
+        emptyTransaction() {
+            return {
+                category: null,
+                description: '',
+                account_no: null,
+                receivable_src: '',
+                payable_dest: '',
+                credit: 0,
+                debit: 0
+            }
+        },
         updateLedger() {
-            axios.post('http://admin.greatergraceag.com/api/ledgers/update/' + this.transaction.id, this.transaction,
+            if (this.saving) return
+            this.saving = true
+            axios.post('/api/ledgers/update/' + this.transaction.id, this.transaction,
                 { headers: { 'Authorization': `Bearer ${this.token}` } }
             ).then((res) => {
+                this.$toast.success('Transaction updated')
+                this.transaction = this.emptyTransaction()
+                this.update = false
                 this.getTransactions(0)
             }).catch((err) => {
-                this.msg = err.response.data
-                this.msgColor = 'text-danger'
-                setInterval(() => {
-                    this.msg = ''
-                    this.msgColor = null
-                }, 5000);
-                // console.log(err)
+                this.$toast.error(err)
+            }).finally(() => {
+                this.saving = false
             })
         },
         getTransactions(i) {
 
             this.loading = true
-            axios.get('http://admin.greatergraceag.com/api/ledgers/ledgers/' + i,
+            axios.get('/api/ledgers/ledgers/' + i,
                 { headers: { 'Authorization': `Bearer ${this.token}` } })
                 .then((res) => {
                     this.transactions = res.data
-                    this.loading = false;
                 }).catch((err) => {
-                    console.log(err)
+                    // Surfaces e.g. the 409 "No active ledger" message once per load
+                    // (the Ledger component itself stays silent on load errors)
+                    this.$toast.error(err)
                 }).finally(() => {
+                    this.loading = false;
                     this.axiosRequestInProgress = false;
                 });
 
-            axios.get('http://admin.greatergraceag.com/api/ledgers/active',
+            axios.get('/api/ledgers/active',
                 { headers: { 'Authorization': `Bearer ${this.token}` } }
             ).then((res) => {
                 this.ledgerhead = res.data
@@ -194,25 +198,25 @@ export default {
                 debit: parseFloat(this.transaction.debit).toFixed(2)
             }
 
-            axios.post('http://admin.greatergraceag.com/api/ledgers', data,
+            if (this.saving) return
+            this.saving = true
+            axios.post('/api/ledgers', data,
                 { headers: { 'Authorization': `Bearer ${this.token}` } }
             ).then((res) => {
+                this.$toast.success('Transaction recorded')
+                this.transaction = this.emptyTransaction()
                 this.getTransactions(0)
             }).catch((err) => {
-                this.msg = err.response.data
-                this.msgColor = 'text-danger'
-                setInterval(() => {
-                    this.msg = ''
-                    this.msgColor = null
-                }, 5000);
-                // console.log(err)
+                this.$toast.error(err)
+            }).finally(() => {
+                this.saving = false
             })
         },
         searchVendor() {
             let str = this.vendor.name
 
             if (str || str !== "") {
-                axios.get(`http://admin.greatergraceag.com/api/vendor/search/${str}`,
+                axios.get(`/api/vendor/search/${str}`,
                     { headers: { 'Authorization': `Bearer ${this.token}` } }
                 ).then((res) => {
                     this.vendors = res.data
@@ -250,32 +254,5 @@ export default {
 }
 </script>
 <style scoped>
-.search-field,
-.form-control {
-    border: none;
-    border-radius: 100px;
-    outline: none;
-}
-
-.search-button {
-    background: transparent;
-    border: none;
-    outline: none;
-    margin-left: -33px;
-}
-
-.form-control {
-    background-color: transparent !important;
-    border-bottom: 2px solid #008080 !important;
-    border-radius: 0 !important;
-}
-
-.form-control:focus {
-    border-bottom: 2px solid #02acac80 !important;
-}
-
-label {
-    font-size: 13px;
-    font-weight: bold;
-}
+.offcanvas-body .form-label { margin-bottom: .3rem; }
 </style>

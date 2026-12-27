@@ -12,5 +12,13 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
+  },
+  // Dev only: forward /api calls to the Express backend so the app and API share
+  // one origin (no CORS, and the attendance device cookie works).
+  // Use with VITE_API_URL empty in .env.
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3000'
+    }
   }
 })

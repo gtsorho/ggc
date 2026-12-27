@@ -55,10 +55,13 @@ export default {
                     legend:{
                         labels: {
                         usePointStyle: true,
+                        boxWidth: 8,
+                        padding: 12
                         },
                         position: 'right'
                     }
                 },
+                cutout: '68%',
                 responsive: true,
                 maintainAspectRatio: false
             },
@@ -92,7 +95,9 @@ export default {
                     {
                         label: 'My First Dataset',
                         data: this.categoryData[0],
-                        backgroundColor:['#000633', '#fdd401' ,'#36cc00','#c200ad','#00535c','#970000'],
+                        backgroundColor:['#233083', '#f5b40a', '#16a34a', '#7c3aed', '#0891b2', '#dc2626'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
                         hoverOffset: 4,
                         pointStyle: 'rectRot',
                     }

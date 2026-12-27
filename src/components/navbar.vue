@@ -1,62 +1,86 @@
 <template>
-  <div>
-    <nav class="navbar navbar-expand-lg border-2 " style="border-color:#c9c9c9!important;            background-image: linear-gradient(198deg, #797979, #01001c) !important;">
-    <div class="container-fluid">
-        <div>
-            <span style="font-size:20px;cursor:pointer" class="me-3 text-light"  v-show="sidebarbool" @click="$emit('changestate')" >&#9776;</span>
-        </div>
-    <button class="navbar-toggler mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#navbarTogglerDemo02" aria-controls="navbarTogglerDemo02" aria-expanded="false" aria-label="Toggle navigation">
-      <span >&#9776;</span>
+  <header class="topbar">
+    <button class="topbar-btn" type="button" aria-label="Toggle sidebar" @click="$emit('changestate')">
+      <i class="bi bi-list"></i>
     </button>
-    <div class="collapse navbar-collapse" id="navbarTogglerDemo02">
-        <form class="d-block d-md-flex  mx-auto mb-2 mb-lg-0" role="search">
-              <div class="form-check form-switch mx-4 my-auto" v-if="searchByDate" style="font-size: 0.8rem !important;" >
-                <input class="form-check-input" v-model="switchVal" type="checkbox" role="switch" @change="clearData" id="flexSwitchCheckDefault">
-                <label class="form-check-label text-light" style="width: max-content;" for="flexSwitchCheckDefault">by date</label>
-              </div>
-              
-            <VueDatePicker v-model="searchVal.date" style="  margin-top: 9px;" v-if="searchByDate && switchVal" placeholder="pick a date" class="mx-4" text-input auto-apply :enable-time-picker="false" @update:model-value="search()"/>
-            <div>
-              <input type="search"  v-if="searchByText" placeholder="Search here" style="font-size: 0.8rem !important;" class="search-field px-3 py-1 my-2 " v-model="searchVal.searchValue"  @keyup="search()"/>
-            </div>
-            <VueDatePicker class=" mx-0 mx-lg-4 my-lg-2 my-2 "  v-if="searchByRange && !switchVal" placeholder="select a range" v-model="searchVal.range" range multi-calendars auto-apply :enable-time-picker="false" @update:model-value="search()"/>
-        
-        </form>
 
-      <ul class="navbar-nav d-flex justify-content-end">
-        <li class="nav-item">
-        <div>
-        <div class="d-flex justify-content-end">
-            <div class="btn-group">
-              <span  class="border-2 notify rounded-circle" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false" style="padding-inline: 0.6rem !important; height: fit-content; padding-block: 0.30rem !important; background-color:rgb(238, 238, 238)">
-                  <i class="bi bi-bell position-relative fs-6">
-                      <span v-if="dueDebts.length > 0" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
-                      <span class="visually-hidden"></span>
-                  </span>
-                  </i>
-              </span>
-              <ul class="dropdown-menu dropdown-menu-end">
-                <li v-for="(item, i) in  dueDebts" :key="i" class=""><router-link class="dropdown-item text-muted" :to="{name:'debts'}" style="font-size:13px"><i class="bi bi-dot text-danger"></i>{{`Unpaid Debt to ${item.creditor} due soon`}}</router-link></li>
-              </ul>
-            </div>
-
-        
-            <div class="ms-2 my-auto">
-                <p class="text-light my-0">{{user.username}}</p>
-            </div>
-            <!-- <img src="../assets/profileImg.jpg" alt="Avatar" class="portfolio-img" style="width:50px; height:50px"> -->
-        </div>        
-        </div>
-        </li>
-      </ul>
-
+    <div class="topbar-title">
+      <h1>{{ pageTitle }}</h1>
+      <span>{{ todayLabel }}</span>
     </div>
-  </div>
-</nav>
-  </div>
+
+    <form class="topbar-search" role="search" @submit.prevent>
+      <div class="form-check form-switch mb-0 date-switch" v-if="searchByDate">
+        <input class="form-check-input" v-model="switchVal" type="checkbox" role="switch" @change="clearData" id="flexSwitchCheckDefault">
+        <label class="form-check-label" for="flexSwitchCheckDefault">By date</label>
+      </div>
+
+      <VueDatePicker
+        v-if="searchByDate && switchVal"
+        v-model="searchVal.date"
+        class="search-picker"
+        placeholder="Pick a date"
+        text-input
+        auto-apply
+        :enable-time-picker="false"
+        @update:model-value="search()"
+      />
+
+      <div class="search-input" v-if="searchByText">
+        <i class="bi bi-search"></i>
+        <input type="search" placeholder="Search…" aria-label="Search" v-model="searchVal.searchValue" @keyup="search()" />
+      </div>
+
+      <VueDatePicker
+        v-if="searchByRange && !switchVal"
+        v-model="searchVal.range"
+        class="search-picker search-picker-range"
+        placeholder="Select a date range"
+        range
+        multi-calendars
+        auto-apply
+        :enable-time-picker="false"
+        @update:model-value="search()"
+      />
+    </form>
+
+    <div class="topbar-actions">
+      <!-- Due-debt notifications are finance data: admins only -->
+      <div v-if="isAdmin" class="dropdown">
+        <button class="topbar-btn position-relative" type="button" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false" aria-label="Notifications">
+          <i class="bi bi-bell"></i>
+          <span v-if="dueDebts.length > 0" class="notify-dot"></span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end notify-menu">
+          <p class="notify-head">Notifications</p>
+          <router-link
+            v-for="(item, i) in dueDebts"
+            :key="i"
+            class="dropdown-item notify-item"
+            :to="{ name: 'debts' }"
+          >
+            <span class="notify-icon"><i class="bi bi-exclamation-circle"></i></span>
+            <span>Unpaid debt to <strong>{{ item.creditor }}</strong> is due soon</span>
+          </router-link>
+          <p v-if="dueDebts.length === 0" class="notify-empty">
+            <i class="bi bi-check2-circle"></i> You're all caught up
+          </p>
+        </div>
+      </div>
+
+      <div class="user-chip">
+        <span class="avatar">{{ initials }}</span>
+        <div class="user-meta">
+          <span class="user-name">{{ user.username || '—' }}</span>
+          <span class="user-role">Administrator</span>
+        </div>
+      </div>
+    </div>
+  </header>
 </template>
 <script>
 import axios from 'axios';
+import { authState } from '../utils/auth'
 
 export default {
     emits: ['changestate', 'searchData'],
@@ -105,9 +129,43 @@ export default {
         }
       }
     },
+    computed:{
+      isAdmin(){
+        return !!authState.user && authState.user.role === 'admin'
+      },
+      pageTitle(){
+        const titles = {
+          dashboards: 'Dashboard',
+          members: 'Members',
+          incomes: 'Income',
+          tithes: 'Tithe',
+          debts: 'Debts',
+          expenses: 'Expenses',
+          ledgers: 'Ledger',
+          records: 'Service Records',
+          events: 'Events',
+          attendance: 'Attendance',
+          membermap: 'Member Map',
+          settings: 'Settings'
+        }
+        return titles[this.activeRoute] || 'GGC'
+      },
+      todayLabel(){
+        return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      },
+      initials(){
+        const name = (this.user && this.user.username) ? String(this.user.username) : ''
+        return name ? name.slice(0, 2).toUpperCase() : 'U'
+      }
+    },
     methods:{
+        // Reset date filters when switching between single-date and range search
+        clearData(){
+          this.searchVal.date = null
+          this.searchVal.range = null
+        },
         getAuth(){
-            axios.get('http://admin.greatergraceag.com/api/users/auth',
+            axios.get('/api/users/auth',
              { headers:{'Authorization': `Bearer ${this.token}`}})
             .then(response => {
               this.user = response.data
@@ -117,7 +175,8 @@ export default {
             })
         },
         getDebtsNotify(){
-          axios.get('http://admin.greatergraceag.com/api/debts/notify',
+          if (!this.isAdmin) return
+          axios.get('/api/debts/notify',
             { headers:{'Authorization': `Bearer ${this.token}`}})
           .then(response => {
             this.dueDebts = response.data
@@ -245,7 +304,7 @@ export default {
             endDate:this.searchVal.range ? this.simplifyDate(this.searchVal.range[1]) : null,
           }
         }
-        return await axios.post(`http://admin.greatergraceag.com/api/${routeName}/search`, data, 
+        return await axios.post(`/api/${routeName}/search`, data, 
         { headers:{'Authorization': `Bearer ${this.token}`}})
       },
       simplifyDate(originalDate) {
@@ -274,73 +333,138 @@ export default {
 };
 </script>
 <style scoped>
-
-.portfolio-img {
-  border-radius: 50%;
-  object-fit: cover;
-}
-.notify{
-    border: 2px solid rgb(176, 176, 176) ;
-}
-.dropdown-menu li:hover{
-  box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
-}
-.dropdown-item.active, .dropdown-item:active {
-  background-color: transparent !important;
-}
-form {
-  /* display: flex; */
-  flex-direction: row;
-}
-.search-field {
-    border-radius: 5px !important;
-    background-color: #ffffff5e !important;
-    color:#fff !important;
-    border: none;
-    width: 3in !important;
-    outline: none;
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--ggc-topbar-h);
+  padding: .6rem 1.75rem;
+  background: rgba(255, 255, 255, .85);
+  backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid var(--ggc-border);
 }
 
-.search-button {
-  background: transparent;
-  border: none;
+.topbar-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--ggc-border);
+  background: var(--ggc-surface);
+  color: var(--ggc-text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.topbar-btn:hover { background: var(--ggc-surface-2); color: var(--ggc-text); border-color: var(--ggc-border-strong); }
+
+.topbar-title { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.topbar-title h1 { font-size: 1.1rem; margin: 0; font-weight: 700; white-space: nowrap; }
+.topbar-title span { font-size: .75rem; color: var(--ggc-text-3); white-space: nowrap; }
+
+.topbar-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.date-switch { display: flex; align-items: center; gap: .4rem; padding-left: 2.5em; }
+.date-switch .form-check-label { white-space: nowrap; font-size: .8rem; }
+
+.search-input {
+  position: relative;
+  width: 280px;
+  max-width: 100%;
+}
+.search-input .bi {
+  position: absolute;
+  left: .8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ggc-text-3);
+  font-size: .85rem;
+  pointer-events: none;
+}
+.search-input input {
+  width: 100%;
+  height: 38px;
+  padding: 0 .9rem 0 2.2rem;
+  border-radius: 10px;
+  border: 1px solid var(--ggc-border);
+  background: var(--ggc-surface-2);
+  color: var(--ggc-text);
+  font-size: .85rem;
   outline: none;
-  margin-left: -33px;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.search-input input:focus { background: var(--ggc-surface); border-color: var(--ggc-gold-500); box-shadow: var(--ggc-ring); }
+
+.search-picker { width: 200px; }
+.search-picker-range { width: 250px; }
+.search-picker :deep(.dp__input) {
+  height: 38px;
+  border-radius: 10px;
+  border-color: var(--ggc-border);
+  background: var(--ggc-surface-2);
+  font-size: .82rem;
 }
 
-.search-button svg {
-  width: 20px;
-  height: 20px;
-  object-fit: cover;
-  color: rgb(69, 69, 69);
-}
-.start-100 {
-    left: 80% !important;
-}
-.top-0 {
-    top: 4px !important;
-}
-.form-check-input:focus {
-  border-color: #ffc412 !important;
-  outline: 0;
-  box-shadow: 0 0 0 .25rem rgba(255, 196, 18, 0.27) !important;
-}
-.form-check-input:checked {
-  background-color: hwb(45 8% 0%);
-  border-color: #ffc412;
-}
-.form-switch .form-check-input:focus {
-  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.25%29'/%3e%3c/svg%3e");
-}
-</style>
+.topbar-actions { display: flex; align-items: center; gap: .75rem; flex-shrink: 0; }
 
-<style>
-.dp__input_wrap > .dp__input  {
-  border-radius: 5px !important;
-  background-color: #ffffff5e !important;
-  color:#fff !important;
-  border: none;
-  width: 3in !important;
-  padding-block: 4px;
+.notify-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ggc-danger);
+  box-shadow: 0 0 0 2px #fff;
+}
+.notify-menu { width: 320px; max-height: 360px; overflow-y: auto; }
+.notify-head { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ggc-text-3); margin: .25rem .6rem .4rem; }
+.notify-item { display: flex; gap: .6rem; align-items: flex-start; white-space: normal; color: var(--ggc-text-2); font-size: .82rem; }
+.notify-icon { color: var(--ggc-danger); background: var(--ggc-danger-soft); border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.notify-empty { margin: .5rem .6rem; color: var(--ggc-text-3); font-size: .82rem; }
+.notify-empty .bi { color: var(--ggc-success); }
+
+.user-chip { display: flex; align-items: center; gap: .6rem; padding-left: .75rem; border-left: 1px solid var(--ggc-border); }
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--ggc-navy-700), var(--ggc-navy-600));
+  color: #fff;
+  font-weight: 700;
+  font-size: .8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: .02em;
+}
+.user-meta { display: flex; flex-direction: column; line-height: 1.2; }
+.user-name { font-weight: 600; font-size: .85rem; color: var(--ggc-text); text-transform: capitalize; }
+.user-role { font-size: .72rem; color: var(--ggc-text-3); }
+
+@media (max-width: 1199.98px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar-search { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .topbar-actions { margin-left: auto; }
+}
+@media (max-width: 767.98px) {
+  .topbar { padding: .6rem .9rem; gap: .6rem; }
+  .user-meta { display: none; }
+  .user-chip { padding-left: .5rem; }
+  .search-input, .search-picker, .search-picker-range { width: 100%; }
 }
 </style>
