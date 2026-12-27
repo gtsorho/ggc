@@ -568,3 +568,234 @@ textarea.form-control { min-height: 96px; }
 }
 .member-popup .mp-actions { margin-top: .55rem; display: flex; gap: .75rem; }
 .member-popup .mp-actions a { font-weight: 600; text-decoration: none; }
+
+/* ==========================================================================
+   Responsive: tablets and phones
+   ========================================================================== */
+@media (max-width: 767.98px) {
+  body { font-size: 14px; }
+
+  /* iOS Safari zooms the page when a focused input is under 16px: keep fields at 16px on phones */
+  .form-control,
+  .form-select,
+  .form-control-sm,
+  .form-select-sm,
+  .dp__input,
+  input[type="text"], input[type="search"], input[type="number"], input[type="tel"],
+  input[type="email"], input[type="password"], input[type="date"], input[type="time"],
+  select, textarea { font-size: 16px; }
+
+  /* Comfortable touch targets */
+  .form-control, .form-select { min-height: 44px; }
+  .btn { --bs-btn-padding-y: .55rem; }
+  .btn-sm { --bs-btn-padding-y: .4rem; }
+
+  .page-header { margin: 0 0 1rem; gap: .6rem; }
+  .page-header h1 { font-size: 1.2rem; }
+
+  /* Panels: less padding so content has room */
+  .row.cardBg,
+  form.row.cardBg { padding: .85rem .35rem; margin-left: 0; margin-right: 0; }
+  /* Finance forms sit in a nested .container: drop its extra inset so the form lines up with the table below */
+  .app-content .container .container,
+  .app-content .container-fluid .container { padding-left: 0; padding-right: 0; }
+  .col.cardBg,
+  [class*="col-"].cardBg { padding: 1rem; }
+  .cardBg, .panel { border-radius: var(--ggc-radius) !important; }
+
+  /* Tables scroll sideways inside their card; tighten cells */
+  table th { padding: .65rem .7rem; font-size: .68rem; }
+  table td { padding: .6rem .7rem; }
+  table td.w-25, table td.text-wrap { min-width: 180px; }
+  .table-responsive { -webkit-overflow-scrolling: touch; }
+
+  /* Segmented tabs scroll horizontally rather than spilling off-screen */
+  .seg-tabs {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .seg-tabs::-webkit-scrollbar { display: none; }
+  .seg-tabs .seg-tab { flex: 0 0 auto; white-space: nowrap; padding: .5rem .85rem; }
+
+  .nav-pills,
+  .nav-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .nav-pills .nav-link,
+  .nav-tabs .nav-link { white-space: nowrap; }
+
+  .pagination { flex-wrap: wrap; }
+
+  /* Modals and side sheets use the whole screen width */
+  .modal-dialog { margin: .75rem; }
+  .offcanvas.offcanvas-end,
+  .offcanvas.offcanvas-start { width: 100vw !important; max-width: 100vw; }
+
+  .accordion-body { padding: 1rem .85rem; }
+
+  .dp__menu { max-width: calc(100vw - 1.5rem); }
+
+  .public-body { padding: 1.25rem .9rem 2.5rem; }
+  .public-header .inner { padding: .85rem 1rem; }
+}
+
+/* ==========================================================================
+   Phones: tables as stacked cards
+   Cells are labelled by src/utils/stackTables.js (data-label / data-cell).
+   Add class "no-stack" to a <table> to keep it as a scrolling table.
+   ========================================================================== */
+@media (max-width: 767.98px) {
+  /* The wrapper no longer needs to scroll or look like a card: each row is the card */
+  .table-responsive:has(> table[data-stack]) {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .table-responsive.cardBg:has(> table[data-stack]) {
+    background: transparent;
+    border: 0 !important;
+    box-shadow: none;
+    border-radius: 0 !important;
+  }
+
+  table[data-stack],
+  table[data-stack] tbody,
+  table[data-stack] tr,
+  table[data-stack] td { display: block; width: 100%; }
+  table[data-stack] { font-size: .875rem !important; }
+
+  /* Header becomes a toolbar with just its controls (select all, bulk delete, merge) */
+  table[data-stack] thead { display: none; }
+  table[data-stack] thead[data-controls] { display: block; position: static; }
+  table[data-stack] thead tr {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: 0 .25rem .6rem;
+    background: transparent;
+  }
+  table[data-stack] thead th { display: none !important; }
+  table[data-stack] thead th[data-control] {
+    display: inline-flex !important;
+    align-items: center;
+    gap: .45rem;
+    width: auto !important;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  table[data-stack] thead th[data-control="select"] { margin-right: auto; }
+  table[data-stack] thead th[data-control="select"]::after {
+    content: 'Select all';
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--ggc-text-2);
+  }
+  table[data-stack] thead th .form-check-input { width: 1.15em; height: 1.15em; margin: 0; }
+  table[data-stack] thead th[data-control="button"][data-stack-label="In ledger"]::after {
+    content: 'Merge into ledger';
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--ggc-danger);
+  }
+  table[data-stack] thead th .btn-sm { --bs-btn-padding-y: .35rem; --bs-btn-padding-x: .6rem; }
+
+  /* Each row is a card */
+  table[data-stack] tbody tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--ggc-surface);
+    border: 1px solid var(--ggc-border);
+    border-radius: var(--ggc-radius);
+    box-shadow: var(--ggc-shadow-sm);
+    padding: .8rem .95rem;
+    margin-bottom: .65rem;
+  }
+  table[data-stack] tbody tr:last-child { margin-bottom: 0; }
+  table[data-stack] tbody tr:hover { background: var(--ggc-surface); }
+
+  /* Each cell is a "Label ..... value" line */
+  table[data-stack] td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .28rem 0 !important;
+    border: 0 !important;
+    min-width: 0 !important;
+    white-space: normal;
+    text-align: right !important;
+    overflow-wrap: anywhere;
+    background: transparent !important;
+    width: auto !important; /* beats Bootstrap .w-25 etc. */
+    max-width: none !important;
+  }
+  table[data-stack] td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: left;
+    font-size: .7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ggc-text-3);
+  }
+  table[data-stack] td[data-label=""]::before { display: none; }
+  table[data-stack] td[data-label=""] { justify-content: flex-end; }
+
+  /* Title line: first column (or the th marked data-stack-title), shown bigger and without its label */
+  table[data-stack] td[data-cell="title"] {
+    order: -1; /* title goes first even when it isn't the first column */
+    justify-content: flex-start;
+    text-align: left !important;
+    font-size: .98rem;
+    font-weight: 650;
+    color: var(--ggc-text);
+    padding: 0 2rem .45rem 0 !important;
+    margin-bottom: .3rem;
+    border-bottom: 1px solid #eef1f6 !important;
+  }
+  table[data-stack] td[data-cell="title"]::before { display: none; }
+
+  /* Row checkbox in the top-right corner */
+  table[data-stack] td[data-cell="select"] {
+    position: absolute;
+    top: .75rem;
+    right: .8rem;
+    width: auto;
+    padding: 0 !important;
+  }
+  table[data-stack] td[data-cell="select"] .form-check { margin: 0; padding: 0; min-height: 0; }
+  table[data-stack] td[data-cell="select"] .form-check-input { float: none; margin: 0; width: 1.2em; height: 1.2em; }
+
+  /* Row actions along the bottom */
+  table[data-stack] td[data-cell="actions"] {
+    justify-content: flex-end !important;
+    gap: .4rem;
+    margin-top: .45rem;
+    padding-top: .6rem !important;
+    border-top: 1px solid #eef1f6 !important;
+  }
+  table[data-stack] td[data-cell="actions"]::before { display: none; }
+  table[data-stack] td[data-cell="actions"] .btn-sm {
+    margin: 0 !important;
+    --bs-btn-padding-y: .4rem;
+    --bs-btn-padding-x: .75rem;
+    --bs-btn-font-size: .9rem;
+  }
+
+  /* Noise on a card: the row number and blank fields */
+  table[data-stack] td[data-cell="index"],
+  table[data-stack] td[data-empty] { display: none !important; }
+
+  /* Empty-state / message rows */
+  table[data-stack] td[data-cell="full"] {
+    display: block;
+    text-align: center !important;
+    padding: 1.5rem .5rem !important;
+  }
+  table[data-stack] tbody tr:has(> td[data-cell="full"]) { box-shadow: none; border-style: dashed; }
+}

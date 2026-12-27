@@ -64,8 +64,21 @@ export default {
     },
     beforeUnmount(){
         window.removeEventListener('resize', this.onResize)
+        window.removeEventListener('keydown', this.onKeydown)
+        document.body.style.overflow = ''
+    },
+    watch:{
+        // On phones the open sidebar is a drawer over the page: stop the page scrolling behind it
+        drawerOpen(open){
+            document.body.style.overflow = open ? 'hidden' : ''
+            if (open) window.addEventListener('keydown', this.onKeydown)
+            else window.removeEventListener('keydown', this.onKeydown)
+        }
     },
     methods:{
+        onKeydown(e){
+            if (e.key === 'Escape') this.sidebarbool = false
+        },
         onResize(){
             const mobile = window.innerWidth < MOBILE_BREAKPOINT
             if (mobile !== this.isMobile) {
@@ -98,6 +111,9 @@ export default {
         currentRoute() {
             return this.$route.name;
         },
+        drawerOpen() {
+            return this.isMobile && this.sidebarbool
+        },
     },
 }
 </script>
@@ -109,9 +125,12 @@ export default {
     min-height: 100vh;
     transition: margin-left .25s ease;
 }
-.app-shell.is-collapsed #main,
-.app-shell.is-mobile #main {
+.app-shell.is-collapsed #main {
     margin-left: var(--ggc-sidebar-rail);
+}
+/* Phones: the sidebar is an off-canvas drawer, so content uses the full width */
+.app-shell.is-mobile #main {
+    margin-left: 0;
 }
 
 .app-content {
@@ -119,7 +138,7 @@ export default {
     max-width: 1600px;
 }
 @media (max-width: 767.98px) {
-    .app-content { padding: 1rem .9rem 2rem; }
+    .app-content { padding: 1rem .75rem 2rem; }
 }
 
 .sidebar-backdrop {

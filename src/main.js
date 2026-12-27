@@ -4,6 +4,7 @@ import App from './App.vue'
 import router from './router'
 import axios from 'axios'
 import { toast } from './utils/toast'
+import { startStackTables } from './utils/stackTables'
 
 // API host comes from VITE_API_URL in .env (empty = same origin)
 axios.defaults.baseURL = import.meta.env.VITE_API_URL || ''
@@ -43,3 +44,6 @@ app.component('VueDatePicker', VueDatePicker);
 // this.$toast.success(...) / this.$toast.error(errorOrMessage) in any component
 app.config.globalProperties.$toast = toast
 app.mount('#app')
+
+// Tables become stacked cards on phones (labels cells for the CSS in theme.css)
+startStackTables()

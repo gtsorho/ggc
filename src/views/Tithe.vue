@@ -40,7 +40,7 @@
                                 <th scope="col">Amount</th>
                                 <th scope="col">Date</th>
                                 <th scope="col">Created At</th>
-                                <th scope="col" >
+                                <th scope="col" data-stack-label="In ledger">
                                     <button v-if="tithes.filter(tithe => tithe.merged === false).length > 0"  @click="merge()" class="btn btn-sm rounded-pill p-0 btn-outline-danger"><i class="bi bi-arrow-repeat"></i></button>
                                     <span v-else ><i class="bi bi-arrow-repeat text-success"></i></span>
                                 </th>

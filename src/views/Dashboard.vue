@@ -304,7 +304,11 @@ export default {
   gap: 1rem;
   margin-bottom: 1rem;
 }
-.chart-box { position: relative; min-height: 200px; }
+.chart-box { position: relative; height: 240px; }
+@media (max-width: 767.98px) {
+  .chart-box { height: 210px; }
+  .panel-head { gap: .6rem; }
+}
 .skeleton {
   height: 200px;
   border-radius: 12px;

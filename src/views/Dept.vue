@@ -50,7 +50,7 @@
                                 <th scope="col">Due Date</th>
                                 <th scope="col">Paid</th>
                                 <th scope="col">Balance</th>
-                                <th scope="col" >
+                                <th scope="col" data-stack-label="In ledger">
                                     <button v-if="debts.filter(debt => debt.merged === false).length > 0" @click="merge()" class="btn btn-sm rounded-pill p-0 btn-outline-danger">
                                         <i class="bi bi-arrow-repeat"></i>
                                     </button>

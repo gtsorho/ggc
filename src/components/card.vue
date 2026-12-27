@@ -1,4 +1,5 @@
 <template>
+  <div class="kpi-wrap">
   <div class="kpi">
     <div class="kpi-body">
       <div class="kpi-head">
@@ -26,6 +27,7 @@
       ></LevelChart>
     </div>
   </div>
+  </div>
 </template>
 <script>
 import LevelChart from "../components/levelchart.vue"
@@ -39,6 +41,8 @@ export default {
 };
 </script>
 <style scoped>
+/* The card sizes its text to its own width, so it fits in 1, 2 or 3-column grids */
+.kpi-wrap { container-type: inline-size; height: 100%; }
 .kpi {
   display: flex;
   align-items: center;
@@ -68,13 +72,19 @@ export default {
 .kpi-title { margin: 0; font-size: .82rem; font-weight: 600; color: var(--ggc-text-2); }
 .kpi-amount {
   margin: 0;
-  font-size: clamp(1.25rem, 1rem + .9vw, 1.7rem);
+  font-size: clamp(1.05rem, 6.6cqi, 1.7rem);
   font-weight: 700;
   color: var(--ggc-text);
   letter-spacing: -.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kpi-currency { font-size: .55em; font-weight: 600; color: var(--ggc-text-3); letter-spacing: 0; }
 .kpi-comment { margin: .3rem 0 0; font-size: .78rem; color: var(--ggc-text-3); }
 .kpi-chart { width: 84px; flex-shrink: 0; }
+@container (max-width: 270px) {
+  .kpi { padding: 1rem; gap: .6rem; }
+  .kpi-chart { width: 68px; }
+}
 </style>

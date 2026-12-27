@@ -45,7 +45,7 @@
                                 <th scope="col">Type Trans</th>
                                 <th scope="col">description</th>
                                 <th scope="col">date</th>
-                                <th scope="col" >
+                                <th scope="col" data-stack-label="In ledger">
                                     <button v-if="expenses.filter(expense => expense.merged === false).length > 0"  @click="merge()" class="btn btn-sm rounded-pill p-0 btn-outline-danger"><i class="bi bi-arrow-repeat"></i></button>
                                     <span v-else ><i class="bi bi-arrow-repeat text-success"></i></span>
                                 </th>

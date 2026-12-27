@@ -32,7 +32,7 @@
           <thead class="sticky-top">
             <tr>
               <th scope="col">Date</th>
-              <th scope="col">Description</th>
+              <th scope="col" data-stack-title>Description</th>
               <th scope="col">Category</th>
               <th scope="col">Ref</th>
               <th scope="col">Acc/Contact</th>
@@ -40,6 +40,7 @@
               <th scope="col" class="text-end">Credit</th>
               <th scope="col" class="text-end">Debit</th>
               <th scope="col" class="text-end">Balance</th>
+              <th scope="col" class="mobile-col" aria-label="Actions"></th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +73,13 @@
               <td class="text-end num" :class="{ 'is-credit': transaction.credit > 0 }">{{ transaction.credit.toFixed(2) }}</td>
               <td class="text-end num" :class="{ 'is-debit': transaction.debit > 0 }">{{ transaction.debit.toFixed(2) }}</td>
               <td class="text-end num fw-semibold">{{ transaction.balance.toFixed(2) }}</td>
+              <!-- Phones have no right-click: this opens the same Update / Delete menu -->
+              <td class="mobile-col">
+                <button type="button" class="btn btn-sm btn-outline-primary" aria-label="Transaction actions"
+                        @click.stop="openRowMenu($event, transaction)">
+                  <i class="bi bi-three-dots"></i> Actions
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -174,6 +182,17 @@ export default {
       
       document.addEventListener('click', this.closeContextMenu);
     },
+    openRowMenu(event, transaction) {
+      this.transactionItem = transaction
+      const r = event.currentTarget.getBoundingClientRect()
+      // Open above-left of the button, kept inside the screen
+      const x = Math.max(8, Math.min(r.right - 170, window.innerWidth - 178))
+      const y = Math.max(8, r.top - 96)
+      this.closeContextMenu()
+      this.contextMenuPosition = { x, y }
+      this.contextMenuVisible = true
+      document.addEventListener('click', this.closeContextMenu)
+    },
     handleContextMenuItem(option) {
       if(option == 1){
         this.$refs.sideCanvas.click()
@@ -274,4 +293,10 @@ export default {
 }
 .context-item:hover { background: var(--ggc-surface-2); color: var(--ggc-text); }
 .context-item.is-danger:hover { background: var(--ggc-danger-soft); color: var(--ggc-danger); }
+
+/* Row actions button only exists on phones (stacked cards) */
+.mobile-col { display: none; }
+@media (max-width: 767.98px) {
+  td.mobile-col { display: flex !important; }
+}
 </style>

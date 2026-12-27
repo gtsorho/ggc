@@ -94,7 +94,8 @@ export default {
           },
         },
         responsive: true,
-        maintainAspectRatio: true,
+        // Fill the parent's fixed height (Dashboard .chart-box) so it fits any screen width
+        maintainAspectRatio: false,
         scales: {
           x: {
             stacked: true,
@@ -102,6 +103,7 @@ export default {
               display: false,
             },
             border: { display: false },
+            ticks: { autoSkip: true, maxRotation: 0 },
           },
           y: {
             stacked: true,
@@ -121,8 +123,3 @@ export default {
   }
 };
 </script>
-<style scoped>
-canvas {
-  max-height: 200px !important;
-}
-</style>
