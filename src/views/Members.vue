@@ -29,11 +29,15 @@
                             <label for="mLocation" class="form-label">Location <span class="text-danger">*</span></label>
                             <input type="text" required v-model="member.location" class="form-control form-control-sm" id="mLocation" placeholder="Klagon Near ....">
                         </div>
-                        <div class="col-md-3 col-6 my-2">
+                        <div class="col-md-6 my-2">
+                            <label for="mProfession" class="form-label">Profession</label>
+                            <input type="text" v-model="member.profession" class="form-control form-control-sm" id="mProfession" placeholder="Tailor">
+                        </div>
+                        <div class="col-md-4 col-6 my-2">
                             <label for="mDob" class="form-label">Date of Birth <span class="text-danger">*</span></label>
                             <input type="date" v-model="member.dob" required class="form-control form-control-sm" id="mDob">
                         </div>
-                        <div class="col-md-3 col-6 my-2">
+                        <div class="col-md-4 col-6 my-2">
                             <label for="mStatus" class="form-label">Marital Status</label>
                             <select v-model="member.status" class="form-select form-select-sm" id="mStatus">
                                 <option v-for="(value, i) in statuses" :key="i" :value="value">{{value}}</option>
@@ -45,13 +49,13 @@
                                 <option v-for="(value, i) in ministries" :key="i" :value="value">{{value}}</option>
                             </select>
                         </div>
-                        <div class="col-md-4 col-6 my-2">
+                        <div class="col-md-6 col-6 my-2">
                             <label for="mDept" class="form-label">Department</label>
                             <select v-model="member.department" class="form-select form-select-sm" id="mDept">
                                 <option v-for="(value, i) in departments" :key="i" :value="value">{{value}}</option>
                             </select>
                         </div>
-                        <div class="col-md-4 col-6 my-2">
+                        <div class="col-md-6 col-6 my-2">
                             <label for="mCell" class="form-label">Cell</label>
                             <select v-model="member.cell" class="form-select form-select-sm" id="mCell">
                                 <option v-for="(value, i) in cells" :key="i" :value="value">{{value}}</option>
@@ -73,10 +77,6 @@
                                     <label for="mPhone2" class="form-label">Second phone</label>
                                     <input type="tel" inputmode="tel" v-model="member.phone_two" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" id="mPhone2" placeholder="023 xxx xxxx">
                                     <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
-                                </div>
-                                <div class="col-md-6 my-2">
-                                    <label for="mProfession" class="form-label">Profession</label>
-                                    <input type="text" v-model="member.profession" class="form-control form-control-sm" id="mProfession" placeholder="Tailor">
                                 </div>
                                 <div class="col-md-6 my-2">
                                     <label for="mPortfolio" class="form-label">Portfolio</label>
@@ -280,7 +280,7 @@ export default {
         // How many optional fields have a value (date joined counts only if changed from today)
         extrasFilled() {
             const m = this.member
-            const filled = ['phone_two', 'profession', 'portfolio', 'emergency_contact_name', 'emergency_contact_phone']
+            const filled = ['phone_two', 'portfolio', 'emergency_contact_name', 'emergency_contact_phone']
                 .filter(k => m[k] != null && String(m[k]).trim() !== '').length
             return filled + (m.date_joined && m.date_joined !== this.todayStr() ? 1 : 0)
         },

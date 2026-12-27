@@ -31,11 +31,15 @@
                     <label for="nmLocation" class="form-label">Location <span class="text-danger">*</span></label>
                     <input type="text" required v-model="member.location" class="form-control form-control-sm" id="nmLocation" placeholder="Klagon Near ....">
                 </div>
-                <div class="col-md-3 col-6 my-2">
+                <div class="col-md-6 my-2">
+                    <label for="nmProfession" class="form-label">Profession</label>
+                    <input type="text" v-model="member.profession" class="form-control form-control-sm" id="nmProfession" placeholder="Officer">
+                </div>
+                <div class="col-md-4 col-6 my-2">
                     <label for="nmDob" class="form-label">Date of Birth <span class="text-danger">*</span></label>
                     <input type="date" v-model="member.dob" required class="form-control form-control-sm" id="nmDob">
                 </div>
-                <div class="col-md-3 col-6 my-2">
+                <div class="col-md-4 col-6 my-2">
                     <label for="nmStatus" class="form-label">Marital Status <span class="text-danger">*</span></label>
                     <select v-model="member.status" class="form-select form-select-sm" id="nmStatus">
                         <option v-for="(value, i) in statuses" :key="i" :value="value">{{value}}</option>
@@ -47,13 +51,13 @@
                         <option v-for="(value, i) in ministries" :key="i" :value="value">{{value}}</option>
                     </select>
                 </div>
-                <div class="col-md-4 col-6 my-2">
+                <div class="col-md-6 col-6 my-2">
                     <label for="nmDept" class="form-label">Department</label>
                     <select v-model="member.department" class="form-select form-select-sm" id="nmDept">
                         <option v-for="(value, i) in departments" :key="i" :value="value">{{value}}</option>
                     </select>
                 </div>
-                <div class="col-md-4 col-6 my-2">
+                <div class="col-md-6 col-6 my-2">
                     <label for="nmCell" class="form-label">Cell</label>
                     <select v-model="member.cell" class="form-select form-select-sm" id="nmCell">
                         <option v-for="(value, i) in cells" :key="i" :value="value">{{value}}</option>
@@ -65,7 +69,7 @@
                     <button type="button" class="extras-toggle" :aria-expanded="showExtras" aria-controls="nmExtras" @click="showExtras = !showExtras">
                         <i class="bi" :class="showExtras ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
                         <span class="form-section-title mb-0"><i class="bi bi-plus-square-dotted"></i> Extras</span>
-                        <span class="text-secondary small">optional: second phone, profession, emergency contact, map pin</span>
+                        <span class="text-secondary small">optional: second phone, emergency contact, map pin</span>
                     </button>
                 </div>
                 <div v-show="showExtras" id="nmExtras" class="col-12">
@@ -74,10 +78,6 @@
                             <label for="nmPhone2" class="form-label">Second phone</label>
                             <input type="tel" inputmode="tel" v-model="member.phone_two" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" id="nmPhone2" placeholder="023 xxx xxxx">
                             <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
-                        </div>
-                        <div class="col-md-6 my-2">
-                            <label for="nmProfession" class="form-label">Profession</label>
-                            <input type="text" v-model="member.profession" class="form-control form-control-sm" id="nmProfession" placeholder="Officer">
                         </div>
                         <div class="col-md-4 my-2">
                             <label for="nmJoined" class="form-label">When did you join?</label>
