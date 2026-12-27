@@ -218,13 +218,21 @@ export default {
         m.department && m.department !== 'N/A' ? `<span class="mp-tag" style="background:#475569">${escapeHtml(m.department)}</span>` : ''
       ].join('')
       const tel = escapeHtml(String(m.phone || '').replace(/[^\d+]/g, ''))
+      const portfolio = m.portfolio ? `<span class="mp-portfolio">${escapeHtml(m.portfolio)}</span>` : ''
+      const emTel = escapeHtml(String(m.emergency_contact_phone || '').replace(/[^\d+]/g, ''))
+      const emergency = (m.emergency_contact_name || m.emergency_contact_phone)
+        ? `<div class="mp-section">Emergency contact</div>
+           <div class="mp-row"><i class="bi bi-person-heart"></i><span>${escapeHtml(m.emergency_contact_name || '—')}${
+             emTel ? ` · <a href="tel:${emTel}">${escapeHtml(m.emergency_contact_phone)}</a>` : ''}</span></div>`
+        : ''
       return `
         <div class="member-popup">
-          <div class="mp-name">${escapeHtml(m.name)}</div>
+          <div class="mp-name">${escapeHtml(m.name)}${portfolio}</div>
           <div class="mp-loc">${escapeHtml(m.location)}</div>
           <div class="mp-row"><i class="bi bi-telephone"></i>${escapeHtml(m.phone)}${phone2}</div>
           ${m.profession ? `<div class="mp-row"><i class="bi bi-briefcase"></i>${escapeHtml(m.profession)}</div>` : ''}
           ${distance}
+          ${emergency}
           <div>${tags}</div>
           <div class="mp-actions">
             <a href="tel:${tel}"><i class="bi bi-telephone-outbound me-1"></i>Call</a>

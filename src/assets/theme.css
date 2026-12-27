@@ -567,6 +567,14 @@ textarea.form-control { min-height: 96px; }
   margin: .35rem .25rem 0 0;
 }
 .member-popup .mp-actions { margin-top: .55rem; display: flex; gap: .75rem; }
+.member-popup .mp-portfolio {
+  display: inline-block; margin-left: .4rem; padding: .05rem .45rem; border-radius: 999px;
+  background: #fff4d6; color: #b45309; font-size: .7rem; font-weight: 600; vertical-align: middle;
+}
+.member-popup .mp-section {
+  margin-top: .45rem; font-size: .68rem; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--ggc-text-3);
+}
 .member-popup .mp-actions a { font-weight: 600; text-decoration: none; }
 
 /* ==========================================================================
@@ -799,3 +807,17 @@ textarea.form-control { min-height: 96px; }
   }
   table[data-stack] tbody tr:has(> td[data-cell="full"]) { box-shadow: none; border-style: dashed; }
 }
+
+/* Member forms: "Important" / collapsible "Extras" sections */
+.form-section-title {
+  display: inline-flex; align-items: center; gap: .4rem;
+  margin: 0 0 .25rem; font-size: .78rem; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ggc-text-2);
+}
+.extras-toggle {
+  display: flex; align-items: center; gap: .5rem; width: 100%;
+  padding: .55rem .75rem; border: 1px dashed var(--ggc-border); border-radius: 10px;
+  background: transparent; color: var(--ggc-text-2); text-align: left;
+}
+.extras-toggle:hover { background: rgba(37, 99, 235, .04); border-color: #b9cbf5; }
+.extras-toggle[aria-expanded="true"] { border-style: solid; }

@@ -15,81 +15,93 @@
                 <p class="text-secondary mb-0">Welcome! Fill in your details below to join the church family. Fields marked <span class="text-danger fw-bold">*</span> are required.</p>
             </div>
             <div class="row cardBg needs-validation mx-0 p-3 p-md-4"   >
-                <div class="col-md-12 my-2">
-                    <label for="inputName4" class="form-label">Name <span class="text-danger">*</span></label>
-                    <input type="text" required v-model="member.name"  class="form-control  form-control-sm" id="inputName4" placeholder="john doe">
+                <div class="col-12">
+                    <p class="form-section-title"><i class="bi bi-person-vcard"></i> Important</p>
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Location <span class="text-danger">*</span> </label>
-                    <input type="text" required v-model="member.location" class="form-control  form-control-sm" id="inputName4" placeholder="Klagon Near ....">
+                    <label for="nmName" class="form-label">Name <span class="text-danger">*</span></label>
+                    <input type="text" required v-model="member.name" class="form-control form-control-sm" id="nmName" placeholder="john doe">
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Marital Status <span class="text-danger">*</span></label>
-                    <select v-model="member.status" class="form-select form-select-sm" aria-label="Default select example">
-                        <option selected>Open this select menu</option>
-                        <option v-for="(value, i) in statuses" :key="i"  :value="value">{{value}}</option>
-                    </select>                        
-                </div>
-                <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Department  <span class="text-danger">*</span></label>
-                    <select v-model="member.department" class="form-select form-select-sm" aria-label="Default select example">
-                        <option selected>Open this select menu</option>
-                        <option v-for="(value, i) in departments" :key="i"  :value="value">{{value}}</option>
-                    </select>                        
-                </div>
-                <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Ministry  <span class="text-danger">*</span></label>
-                    <select v-model="member.ministry" class="form-select form-select-sm" aria-label="Default select example">
-                        <option selected>Open this select menu</option>
-                        <option v-for="(value, i) in ministries" :key="i"  :value="value">{{value}}</option>
-                    </select>                        
-                </div>
-                <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Cell  <span class="text-danger">*</span></label>
-                    <select v-model="member.cell" class="form-select form-select-sm" aria-label="Default select example">
-                        <option selected>Open this select menu</option>
-                        <option v-for="(value, i) in cells" :key="i"  :value="value">{{value}}</option>
-                    </select>                        
-                </div>
-                    <div class="col-md-4 my-2">
-                    <label for="inputName4" class="form-label">Date of Birth <span class="text-danger">*</span></label>
-                    <input type="date" v-model="member.dob" required  class="form-control  form-control-sm" id="inputName4" >
-                </div>
-                <div class="col-md-6 offset-md-3"></div>
-                <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Phone 01 <span class="text-danger">*</span></label>
-                    <input type="tel" inputmode="tel" autocomplete="tel" required v-model="member.phone" class="form-control  form-control-sm" :class="{ 'is-invalid': phoneErrors.phone }" placeholder="024 xxx xxxx">
+                    <label for="nmPhone" class="form-label">Phone <span class="text-danger">*</span></label>
+                    <input type="tel" inputmode="tel" autocomplete="tel" required v-model="member.phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone }" id="nmPhone" placeholder="024 xxx xxxx">
                     <div class="invalid-feedback">{{ phoneErrors.phone }}</div>
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="inputName4" class="form-label">Phone 02 <span class="text-secondary fw-normal">(optional)</span> </label>
-                    <input type="tel" inputmode="tel" v-model="member.phone_two"  class="form-control  form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" placeholder="023 xxx xxxx">
-                    <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
+                    <label for="nmLocation" class="form-label">Location <span class="text-danger">*</span></label>
+                    <input type="text" required v-model="member.location" class="form-control form-control-sm" id="nmLocation" placeholder="Klagon Near ....">
                 </div>
-                <div class="col-md-8 my-2">
-                    <label for="inputName4" class="form-label">Profession <span class="text-danger">*</span></label>
-                    <input type="text" v-model="member.profession"  class="form-control  form-control-sm" id="inputName4" placeholder="Officer">
+                <div class="col-md-3 col-6 my-2">
+                    <label for="nmDob" class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                    <input type="date" v-model="member.dob" required class="form-control form-control-sm" id="nmDob">
+                </div>
+                <div class="col-md-3 col-6 my-2">
+                    <label for="nmStatus" class="form-label">Marital Status <span class="text-danger">*</span></label>
+                    <select v-model="member.status" class="form-select form-select-sm" id="nmStatus">
+                        <option v-for="(value, i) in statuses" :key="i" :value="value">{{value}}</option>
+                    </select>
                 </div>
                 <div class="col-md-4 my-2">
-                    <label for="nmJoined" class="form-label">When did you join? <span class="text-secondary fw-normal">(optional)</span></label>
-                    <input type="date" v-model="member.date_joined" :max="todayStr()" class="form-control form-control-sm" id="nmJoined">
+                    <label for="nmMinistry" class="form-label">Ministry <span class="text-danger">*</span></label>
+                    <select v-model="member.ministry" class="form-select form-select-sm" id="nmMinistry">
+                        <option v-for="(value, i) in ministries" :key="i" :value="value">{{value}}</option>
+                    </select>
                 </div>
-                <div class="col-md-6 my-2">
-                    <label for="nmEmName" class="form-label">Emergency contact name <span class="text-secondary fw-normal">(optional)</span></label>
-                    <input type="text" v-model="member.emergency_contact_name" maxlength="100" class="form-control form-control-sm" id="nmEmName" placeholder="e.g. Ama Mensah (sister)">
+                <div class="col-md-4 col-6 my-2">
+                    <label for="nmDept" class="form-label">Department</label>
+                    <select v-model="member.department" class="form-select form-select-sm" id="nmDept">
+                        <option v-for="(value, i) in departments" :key="i" :value="value">{{value}}</option>
+                    </select>
                 </div>
-                <div class="col-md-6 my-2">
-                    <label for="nmEmPhone" class="form-label">Emergency contact phone <span class="text-secondary fw-normal">(optional)</span></label>
-                    <input type="tel" inputmode="tel" v-model="member.emergency_contact_phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.emergency_contact_phone }" id="nmEmPhone" placeholder="020 xxx xxxx">
-                    <div class="invalid-feedback">{{ phoneErrors.emergency_contact_phone }}</div>
+                <div class="col-md-4 col-6 my-2">
+                    <label for="nmCell" class="form-label">Cell</label>
+                    <select v-model="member.cell" class="form-select form-select-sm" id="nmCell">
+                        <option v-for="(value, i) in cells" :key="i" :value="value">{{value}}</option>
+                    </select>
                 </div>
-                <div class="col-md-12 my-2">
-                    <label class="form-label">Where do you live? <span class="text-secondary fw-normal">(optional — tap the map)</span></label>
-                    <LocationPicker v-model="pin" :key="pickerKey" />
+
+                <!-- Extras (optional), collapsible -->
+                <div class="col-12 mt-3">
+                    <button type="button" class="extras-toggle" :aria-expanded="showExtras" aria-controls="nmExtras" @click="showExtras = !showExtras">
+                        <i class="bi" :class="showExtras ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+                        <span class="form-section-title mb-0"><i class="bi bi-plus-square-dotted"></i> Extras</span>
+                        <span class="text-secondary small">optional: second phone, profession, emergency contact, map pin</span>
+                    </button>
                 </div>
+                <div v-show="showExtras" id="nmExtras" class="col-12">
+                    <div class="row">
+                        <div class="col-md-6 my-2">
+                            <label for="nmPhone2" class="form-label">Second phone</label>
+                            <input type="tel" inputmode="tel" v-model="member.phone_two" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.phone_two }" id="nmPhone2" placeholder="023 xxx xxxx">
+                            <div class="invalid-feedback">{{ phoneErrors.phone_two }}</div>
+                        </div>
+                        <div class="col-md-6 my-2">
+                            <label for="nmProfession" class="form-label">Profession</label>
+                            <input type="text" v-model="member.profession" class="form-control form-control-sm" id="nmProfession" placeholder="Officer">
+                        </div>
+                        <div class="col-md-4 my-2">
+                            <label for="nmJoined" class="form-label">When did you join?</label>
+                            <input type="date" v-model="member.date_joined" :max="todayStr()" class="form-control form-control-sm" id="nmJoined">
+                        </div>
+                        <div class="col-md-4 my-2">
+                            <label for="nmEmName" class="form-label">Emergency contact name</label>
+                            <input type="text" v-model="member.emergency_contact_name" maxlength="100" class="form-control form-control-sm" id="nmEmName" placeholder="e.g. Ama Mensah (sister)">
+                        </div>
+                        <div class="col-md-4 my-2">
+                            <label for="nmEmPhone" class="form-label">Emergency contact phone</label>
+                            <input type="tel" inputmode="tel" v-model="member.emergency_contact_phone" class="form-control form-control-sm" :class="{ 'is-invalid': phoneErrors.emergency_contact_phone }" id="nmEmPhone" placeholder="020 xxx xxxx">
+                            <div class="invalid-feedback">{{ phoneErrors.emergency_contact_phone }}</div>
+                        </div>
+                        <div class="col-md-12 my-2">
+                            <label class="form-label">Where do you live? <span class="text-secondary fw-normal">(tap the map)</span></label>
+                            <LocationPicker v-model="pin" :key="pickerKey" />
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-md-12 my-2 d-flex align-items-end justify-content-end ">
                     <div class="my-2">
-                        <button class="btn btn-primary px-5" id="inputName4" type="submit" :disabled="saving" @click="createMember()">Submit <i class="bi bi-arrow-right ms-1"></i></button>
+                        <button class="btn btn-primary px-5" type="submit" :disabled="saving" @click="createMember()">Submit <i class="bi bi-arrow-right ms-1"></i></button>
                     </div>
                 </div>
             </div>
@@ -117,6 +129,7 @@ export default {
             pickerKey:0,
             pin:{ latitude:null, longitude:null },
             phoneChecked:false,
+            showExtras:false,
             member:this.emptyMember(),
             token:null
         }
@@ -175,6 +188,8 @@ export default {
         createMember(){
             this.phoneChecked = true
             const phoneMsg = this.phoneErrors.phone || this.phoneErrors.phone_two || this.phoneErrors.emergency_contact_phone
+            // the problem may be in the collapsed Extras section
+            if (!this.phoneErrors.phone && phoneMsg) this.showExtras = true
             if (phoneMsg) return this.$toast.error(phoneMsg)
             this.saving = true
             // register_device links this phone for automatic attendance check-in
@@ -187,6 +202,7 @@ export default {
                 this.phoneChecked = false
                 this.pin = { latitude:null, longitude:null }
                 this.pickerKey++
+                this.showExtras = false
             })
             .catch(error =>{
                 this.$toast.error(error)
