@@ -53,5 +53,5 @@ export function isAdmin() {
 
 // Where each role lands after login (and when blocked from a page)
 export function homeRoute() {
-  return isAdmin() ? { name: 'dashboards' } : { name: 'members' }
+  return isAdmin() ? { name: 'dashboards' } : { name: 'overview' }
 }

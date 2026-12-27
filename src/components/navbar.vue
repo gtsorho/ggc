@@ -9,7 +9,7 @@
       <span>{{ todayLabel }}</span>
     </div>
 
-    <form class="topbar-search" role="search" @submit.prevent>
+    <form class="topbar-search" :class="{ open: showFilters }" role="search" @submit.prevent>
       <div class="form-check form-switch mb-0 date-switch" v-if="searchByDate">
         <input class="form-check-input" v-model="switchVal" type="checkbox" role="switch" @change="clearData" id="flexSwitchCheckDefault">
         <label class="form-check-label" for="flexSwitchCheckDefault">By date</label>
@@ -37,7 +37,7 @@
         class="search-picker search-picker-range"
         placeholder="Select a date range"
         range
-        multi-calendars
+        :multi-calendars="!isMobile"
         auto-apply
         :enable-time-picker="false"
         @update:model-value="search()"
@@ -45,6 +45,20 @@
     </form>
 
     <div class="topbar-actions">
+      <!-- Phones: search & date filters live behind this toggle to save vertical space -->
+      <button
+        v-if="hasFilters"
+        class="topbar-btn filter-toggle"
+        :class="{ active: showFilters }"
+        type="button"
+        :aria-expanded="showFilters"
+        aria-label="Search and filters"
+        @click="showFilters = !showFilters"
+      >
+        <i class="bi" :class="showFilters ? 'bi-x-lg' : 'bi-search'"></i>
+        <span v-if="filtersActive && !showFilters" class="notify-dot filter-dot"></span>
+      </button>
+
       <!-- Due-debt notifications are finance data: admins only -->
       <div v-if="isAdmin" class="dropdown">
         <button class="topbar-btn position-relative" type="button" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false" aria-label="Notifications">
@@ -96,6 +110,9 @@ export default {
         searchByText:true,
         searchByRange:true,
         switchVal: false,
+        showFilters: false,
+        isMobile: false,
+        mobileQuery: null,
         dueDebts:[],
         searchVal:{
           date:null,
@@ -115,6 +132,14 @@ export default {
           this.searchMethod(this.activeRoute)
         }
     },
+    mounted(){
+      this.mobileQuery = window.matchMedia('(max-width: 767.98px)')
+      this.isMobile = this.mobileQuery.matches
+      this.mobileQuery.addEventListener('change', this.onMediaChange)
+    },
+    beforeUnmount(){
+      if (this.mobileQuery) this.mobileQuery.removeEventListener('change', this.onMediaChange)
+    },
     watch:{
       login(newValue){
         if(newValue){
@@ -127,15 +152,25 @@ export default {
         if(newValue){
           this.searchMethod(newValue)
         }
+        this.showFilters = false
       }
     },
     computed:{
+      hasFilters(){
+        return this.searchByDate || this.searchByText || this.searchByRange
+      },
+      // Shows a dot on the mobile search button when a filter is applied but hidden
+      filtersActive(){
+        const v = this.searchVal
+        return !!(v.searchValue || v.date || (v.range && v.range.length))
+      },
       isAdmin(){
         return !!authState.user && authState.user.role === 'admin'
       },
       pageTitle(){
         const titles = {
-          dashboards: 'Dashboard',
+          dashboards: 'Finance Dashboard',
+          overview: 'People Overview',
           members: 'Members',
           incomes: 'Income',
           tithes: 'Tithe',
@@ -146,6 +181,8 @@ export default {
           events: 'Events',
           attendance: 'Attendance',
           membermap: 'Member Map',
+          groups: 'Departments, Ministries & Cells',
+          templates: 'Message Templates',
           settings: 'Settings'
         }
         return titles[this.activeRoute] || 'GGC'
@@ -159,6 +196,10 @@ export default {
       }
     },
     methods:{
+        onMediaChange(e){
+          this.isMobile = e.matches
+          if (!e.matches) this.showFilters = false
+        },
         // Reset date filters when switching between single-date and range search
         clearData(){
           this.searchVal.date = null
@@ -272,6 +313,11 @@ export default {
             this.searchByDate = false
             this.searchByRange = true
             this.searchByText = false
+            break;
+          case 'overview':
+              this.searchByDate = false
+              this.searchByText = false
+              this.searchByRange = false
             break;
           case 'dashboards':
               this.searchByDate = false
@@ -461,10 +507,36 @@ export default {
   .topbar-search { order: 3; flex-basis: 100%; justify-content: flex-start; }
   .topbar-actions { margin-left: auto; }
 }
+.filter-toggle { display: none; }
+.filter-toggle.active { background: var(--ggc-navy-700); border-color: var(--ggc-navy-700); color: #fff; }
+.filter-dot { top: 6px; right: 6px; background: var(--ggc-gold-500); }
+
 @media (max-width: 767.98px) {
-  .topbar { padding: .6rem .9rem; gap: .6rem; }
+  .topbar { padding: .5rem .75rem; gap: .5rem; flex-wrap: wrap; }
+  .topbar-btn { width: 40px; height: 40px; }
+  /* Title takes the leftover width and truncates instead of pushing the actions to a new row */
+  .topbar-title { flex: 1 1 0; overflow: hidden; }
+  .topbar-title h1 { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-title span { display: none; }
+  .topbar-actions { gap: .4rem; margin-left: 0; }
   .user-meta { display: none; }
-  .user-chip { padding-left: .5rem; }
-  .search-input, .search-picker, .search-picker-range { width: 100%; }
+  .user-chip { padding-left: .4rem; }
+  .avatar { width: 36px; height: 36px; }
+  .filter-toggle { display: inline-flex; }
+
+  /* Filters collapse into a panel under the bar */
+  .topbar-search { display: none; }
+  .topbar-search.open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .25rem 0 .35rem;
+  }
+  .topbar-search.open .search-input { flex: 1 1 100%; order: -1; }
+  .topbar-search.open .date-switch { flex: 0 0 auto; }
+  .topbar-search.open .search-picker { flex: 1 1 160px; min-width: 0; width: auto; }
+  .search-input input { height: 42px; font-size: 16px; }
+  .search-picker :deep(.dp__input) { height: 42px; font-size: 16px; }
+  .notify-menu { width: min(320px, calc(100vw - 1.5rem)); }
 }
 </style>

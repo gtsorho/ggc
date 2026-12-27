@@ -15,6 +15,10 @@ const dashboard = require('./backend/routes/dashboard')
 const settings = require('./backend/routes/setting')
 const events = require('./backend/routes/events')
 const attendance = require('./backend/routes/attendance')
+const groups = require('./backend/routes/groups')
+const templates = require('./backend/routes/templates')
+const overview = require('./backend/routes/overview')
+const followup = require('./backend/utils/followup')
 const requireAdmin = require('./backend/middleware/requireAdmin')
 
 
@@ -55,6 +59,9 @@ app.use('/api/users', users)
 app.use('/api/members', member)
 app.use('/api/events', events)
 app.use('/api/attendance', attendance)
+app.use('/api/groups', groups)        // departments, ministries, cells
+app.use('/api/templates', templates)  // SMS message templates
+app.use('/api/overview', overview)    // people dashboard (no finance)
 
 
 
@@ -77,4 +84,7 @@ app.get(/.*/, function(req, res){
 
 const port = process.env.PORT || 3000
 app.listen(port)
+
+// Missed-services follow-up: runs on a timer once the DB is ready
+followup.start()
 console.log('listening on port:' + port)

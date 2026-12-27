@@ -13,6 +13,10 @@ const event = require('./event')
 const device = require('./device')
 const attendance_session = require('./attendance_session')
 const attendance = require('./attendance')
+const group = require('./group')
+const message_template = require('./message_template')
+const followup_config = require('./followup_config')
+const absence_alert = require('./absence_alert')
 
 
 
@@ -50,6 +54,10 @@ db.event = event(sequelize, DataTypes)
 db.device = device(sequelize, DataTypes)
 db.attendance_session = attendance_session(sequelize, DataTypes)
 db.attendance = attendance(sequelize, DataTypes)
+db.group = group(sequelize, DataTypes)
+db.message_template = message_template(sequelize, DataTypes)
+db.followup_config = followup_config(sequelize, DataTypes)
+db.absence_alert = absence_alert(sequelize, DataTypes)
 
 
 
@@ -83,6 +91,15 @@ db.attendance.belongsTo(db.member)
 db.attendance_session.hasMany(db.attendance, { onDelete: 'CASCADE' })
 db.attendance.belongsTo(db.attendance_session)
 
+// Missed-services follow-up
+db.message_template.hasMany(db.followup_config, { onDelete: 'SET NULL' })
+db.followup_config.belongsTo(db.message_template) // messageTemplateId: the SMS to send
+
+db.member.hasMany(db.absence_alert, { onDelete: 'CASCADE' })
+db.absence_alert.belongsTo(db.member)
+db.attendance_session.hasMany(db.absence_alert, { onDelete: 'CASCADE' })
+db.absence_alert.belongsTo(db.attendance_session)
+
 
 // Create the initial admin user from .env if it doesn't exist yet
 async function seedAdminUser() {
@@ -99,10 +116,53 @@ async function seedAdminUser() {
    console.log(`Seeded admin user "${username}"`)
 }
 
-sequelize.sync({ alter: true,  force: false })
+// Default groups (plus any names members already use), a starter follow-up
+// template and the follow-up settings row. Only fills empty tables.
+async function seedDefaults() {
+   if (await db.group.count() === 0) {
+      const defaults = {
+         ministry: ['women', 'men', 'youth', 'children'],
+         department: ['protocol', 'music'],
+         cell: ['open house', 'glory chapel', 'porters', 'kodesh', 'sureReigners'],
+      }
+      for (const type of Object.keys(defaults)) {
+         const used = await db.member.findAll({ attributes: [type], group: [type], raw: true })
+         const names = new Set([...defaults[type], ...used.map(r => r[type])])
+         for (const name of names) {
+            if (!name || String(name).trim().toUpperCase() === 'N/A') continue
+            await db.group.findOrCreate({ where: { type, name: String(name).trim() } })
+         }
+      }
+      console.log('Seeded default departments, ministries and cells')
+   }
+
+   let template = null
+   if (await db.message_template.count() === 0) {
+      template = await db.message_template.create({
+         title: 'We missed you',
+         body: 'Hello {first_name}, we have missed you at church recently. We hope all is well with you. See you on Sunday! - {church}'
+      })
+      await db.message_template.create({
+         title: 'Welcome',
+         body: 'Welcome to {church}, {first_name}! We are glad you joined us. God bless you.'
+      })
+   }
+
+   if (await db.followup_config.count() === 0) {
+      await db.followup_config.create({
+         enabled: false,
+         missed_count: 3,
+         messageTemplateId: template ? template.id : null
+      })
+   }
+}
+
+// Resolves once tables exist; background jobs (follow-up scheduler) wait on this
+db.ready = sequelize.sync({ alter: true,  force: false })
 .then(async ()=>{
     console.log('all ch_db in sync')
     await seedAdminUser()
+    await seedDefaults()
 })
 .catch((error) => {
    console.error('Database sync/seed failed: ', error)

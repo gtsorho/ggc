@@ -191,6 +191,7 @@ import axios from 'axios'
 import { getDeviceToken, saveDeviceToken } from '../utils/deviceToken'
 import LocationPicker from '../components/locationPicker.vue'
 import { phoneError } from '../utils/phone'
+import { loadGroups, groupOptions } from '../utils/groups'
 
 export default {
   name: 'CheckIn',
@@ -208,9 +209,7 @@ export default {
       options: [],
       notFound: false,
       statuses: ['single', 'married', 'child'],
-      cells: ['open house', 'glory chapel', 'porters', 'kodesh', 'sureReigners', 'N/A'],
-      departments: ['protocol', 'music', 'N/A'],
-      ministries: ['women', 'men', 'youth', 'children'],
+      groups: { department: [], ministry: [], cell: [] },
       member: {
         name: '',
         phone: '',
@@ -226,6 +225,10 @@ export default {
     }
   },
   computed: {
+    // Group lists come from /api/groups
+    departments() { return groupOptions(this.groups.department, this.member.department, true) },
+    ministries() { return groupOptions(this.groups.ministry, this.member.ministry) },
+    cells() { return groupOptions(this.groups.cell, this.member.cell, true) },
     // Lookup: only complain once something has been typed
     lookupPhoneError() {
       return this.phone ? phoneError(this.phone, true) : ''
@@ -242,6 +245,13 @@ export default {
   mounted() {
     this.code = this.$route.query.s || null
     this.start()
+    loadGroups().then(groups => {
+      this.groups = groups
+      // Default ministry 'youth' may not exist; fall back to the first one
+      if (this.member.ministry === 'youth' && groups.ministry.length && !groups.ministry.includes('youth')) {
+        this.member.ministry = groups.ministry[0]
+      }
+    }).catch(() => { /* the form still works with the current values */ })
   },
   methods: {
     goTo(step) {

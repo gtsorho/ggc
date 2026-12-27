@@ -88,6 +88,7 @@ import axios from 'axios'
 import { saveDeviceToken } from '../utils/deviceToken'
 import LocationPicker from '../components/locationPicker.vue'
 import { phoneError } from '../utils/phone'
+import { loadGroups, groupOptions } from '../utils/groups'
 export default {
     components: {
         LocationPicker
@@ -98,9 +99,7 @@ export default {
     data() {
         return {
             statuses:['single','married','child'],
-            cells:['open house','glory chapel','porters', 'kodesh', 'sureReigners','N/A'],
-            departments:['protocol','music', 'N/A'],
-            ministries:['women','men','youth','children'],
+            groups:{ department:[], ministry:[], cell:[] },
             saving:false,
             pickerKey:0,
             pin:{ latitude:null, longitude:null },
@@ -110,6 +109,10 @@ export default {
         }
     },
     computed: {
+        // Group lists come from /api/groups
+        departments() { return groupOptions(this.groups.department, this.member.department, true) },
+        ministries() { return groupOptions(this.groups.ministry, this.member.ministry) },
+        cells() { return groupOptions(this.groups.cell, this.member.cell, true) },
         // Errors show once a number is typed, or after a submit attempt
         phoneErrors() {
             const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
@@ -121,8 +124,19 @@ export default {
     },
     created(){
         this.token = this.getCookie('token')
+        loadGroups().then(groups => {
+            this.groups = groups
+            // Default ministry 'youth' may not exist; fall back to the first one
+            if (this.member.ministry === 'youth' && !groups.ministry.includes('youth')) {
+                this.member.ministry = this.defaultMinistry()
+            }
+        }).catch(error => this.$toast.error(error))
     },
     methods:{
+        defaultMinistry(){
+            const list = (this.groups && this.groups.ministry) || []
+            return !list.length || list.includes('youth') ? 'youth' : list[0]
+        },
         emptyMember(){
             return {
                 name:null,
@@ -132,7 +146,7 @@ export default {
                 profession:null,
                 dob:null,
                 status:'single',
-                ministry:'youth',
+                ministry:this.defaultMinistry(),
                 department:'N/A',
                 cell:'N/A'
             }

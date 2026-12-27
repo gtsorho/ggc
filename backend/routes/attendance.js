@@ -24,4 +24,15 @@ router.get('/sessions/:id/attendees', authenticateToken, cc.getAttendees)
 router.post('/sessions/:id/mark', authenticateToken, cc.markManually)
 router.get('/attendees/:attendanceId/delete', authenticateToken, cc.removeAttendee)
 
+// Manual roster (attendance without the QR code)
+router.get('/sessions/:id/roster', authenticateToken, cc.getRoster)
+router.post('/sessions/:id/roster', authenticateToken, cc.setRoster)
+
+// Missed-services follow-up SMS
+router.get('/followup', authenticateToken, cc.getFollowup)
+router.post('/followup', authenticateToken, cc.saveFollowup)
+router.get('/followup/preview', authenticateToken, cc.previewFollowup)
+router.post('/followup/run', authenticateToken, cc.runFollowup)
+router.get('/followup/history', authenticateToken, cc.followupHistory)
+
 module.exports = router

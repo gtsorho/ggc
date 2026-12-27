@@ -16,6 +16,9 @@ import EventListing from '../views/EventListing.vue'
 import CheckIn from '@/views/CheckIn.vue'
 import Attendance from '@/views/Attendance.vue'
 import MemberMap from '@/views/MemberMap.vue'
+import Groups from '@/views/Groups.vue'
+import Templates from '@/views/Templates.vue'
+import Overview from '@/views/Overview.vue'
 import { getToken, loadUser, isAdmin, homeRoute } from '@/utils/auth'
 
 const router = createRouter({
@@ -77,6 +80,11 @@ const router = createRouter({
           component: Tithe
         },
         {
+          path: 'overview',
+          name: 'overview',
+          component: Overview
+        },
+        {
           path: 'members',
           name: 'members',
           component: Members
@@ -100,6 +108,16 @@ const router = createRouter({
           path: 'membermap',
           name: 'membermap',
           component: MemberMap
+        },
+        {
+          path: 'groups',
+          name: 'groups',
+          component: Groups
+        },
+        {
+          path: 'templates',
+          name: 'templates',
+          component: Templates
         },
         {
           path: 'settings',

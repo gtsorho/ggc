@@ -53,6 +53,118 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Missed-services follow-up SMS -->
+        <div class="cardBg mt-3 p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+            <h2 class="h6 mb-0"><i class="bi bi-chat-heart me-1"></i>Missed-services follow-up</h2>
+            <div class="form-check form-switch mb-0">
+              <input id="followupEnabled" v-model="followup.enabled" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="followupEnabled">{{ followup.enabled ? 'Enabled' : 'Disabled' }}</label>
+            </div>
+          </div>
+          <p class="small text-secondary mb-3">
+            When enabled, an SMS goes out automatically after a session is closed (and on hourly checks) to members
+            who missed the last services in a row — once per absence streak.
+          </p>
+
+          <form class="row g-2 align-items-end" @submit.prevent="saveFollowup()">
+            <div class="col-sm-5">
+              <label for="missedCount" class="form-label small mb-1">Send after missing</label>
+              <div class="input-group input-group-sm">
+                <input id="missedCount" v-model.number="followup.missed_count" type="number" min="1" max="10" step="1"
+                       class="form-control" required>
+                <span class="input-group-text">services in a row</span>
+              </div>
+            </div>
+            <div class="col-sm-5">
+              <label for="followupTemplate" class="form-label small mb-1 d-flex justify-content-between">
+                <span>Message template</span>
+                <router-link :to="{ name: 'templates' }" class="text-decoration-none">Manage</router-link>
+              </label>
+              <select id="followupTemplate" v-model="followup.messageTemplateId" class="form-select form-select-sm">
+                <option :value="null">— Choose a template —</option>
+                <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.title }}</option>
+              </select>
+            </div>
+            <div class="col-sm-2">
+              <button class="btn btn-sm btn-warning w-100" type="submit" :disabled="followupSaving">Save</button>
+            </div>
+          </form>
+
+          <div v-if="followupTemplate" class="sms-preview mt-2">
+            <small class="text-secondary d-block mb-1">
+              Preview for {{ sampleMember.name }} · {{ followupPreviewParts }} SMS part{{ followupPreviewParts === 1 ? '' : 's' }}
+            </small>
+            {{ followupPreviewText }}
+          </div>
+
+          <hr>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+              <h3 class="h6 mb-0">Would be messaged now ({{ toMessage.length }})</h3>
+              <small class="text-secondary">
+                Last run: {{ followup.last_run_at ? formatDateTime(followup.last_run_at) : 'never' }}
+                <span v-if="followupPreview.counted.length">
+                  · Counting {{ followupPreview.counted.map(s => `${s.title} (${formatShortDate(s.date)})`).join(', ') }}
+                </span>
+              </small>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary" :disabled="previewLoading" @click="loadFollowupPreview()">
+                <i class="bi bi-arrow-clockwise"></i> Preview
+              </button>
+              <button class="btn btn-sm btn-warning" :disabled="followupRunning || !toMessage.length" @click="runFollowup()">
+                <span v-if="followupRunning" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="bi bi-send me-1"></i>Send now
+              </button>
+            </div>
+          </div>
+
+          <p v-if="followupPreview.counted.length < followup.missed_count" class="small text-secondary mb-2">
+            Not enough past services yet: {{ followupPreview.counted.length }} of {{ followup.missed_count }} counted.
+          </p>
+          <div v-else-if="!followupPreview.absentees.length" class="small text-secondary mb-2">
+            Everyone attended at least one of the last {{ followup.missed_count }} services.
+          </div>
+          <div v-else class="followup-list mb-2">
+            <div v-for="a in followupPreview.absentees" :key="a.id" class="attendee">
+              <div>
+                <div class="fw-semibold">{{ a.name }}</div>
+                <small class="text-secondary">
+                  {{ a.phone || 'No phone' }}
+                  <span v-if="a.ministry"> · {{ a.ministry }}</span>
+                  · Last attended: {{ a.lastAttended ? formatShortDate(a.lastAttended) : 'never' }}
+                </small>
+              </div>
+              <span v-if="a.alreadyAlerted" class="chip chip-info">Already messaged</span>
+              <span v-else-if="!a.phone" class="chip chip-warning">No phone</span>
+              <span v-else class="chip chip-success">Will message</span>
+            </div>
+          </div>
+
+          <button class="btn btn-sm btn-link text-decoration-none px-0" @click="toggleHistory()">
+            <i :class="showHistory ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+            {{ showHistory ? 'Hide' : 'Show' }} history
+          </button>
+          <div v-if="showHistory" class="followup-list">
+            <p v-if="!history.length" class="text-center text-secondary small py-2 mb-0">No follow-up messages yet.</p>
+            <div v-for="h in history" :key="h.id" class="attendee">
+              <div>
+                <div class="fw-semibold">{{ h.member ? h.member.name : 'Deleted member' }}</div>
+                <small class="text-secondary">
+                  {{ formatDateTime(h.createdAt) }} · missed {{ h.missed }}
+                  <span v-if="h.member && h.member.phone"> · {{ h.member.phone }}</span>
+                </small>
+                <small v-if="h.error" class="d-block text-danger">{{ h.error }}</small>
+              </div>
+              <span :class="['chip', { sent: 'chip-success', failed: 'chip-danger', skipped: 'chip-warning' }[h.status]]">
+                {{ h.status }}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Right: selected session -->
@@ -104,9 +216,14 @@
 
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h3 class="h6 mb-0">Checked in ({{ attendees.length }})</h3>
-            <button class="btn btn-sm btn-link text-decoration-none" @click="loadAttendees()">
-              <i class="bi bi-arrow-clockwise"></i> Refresh
-            </button>
+            <div class="d-flex align-items-center">
+              <button class="btn btn-sm btn-outline-warning" @click="openRoster()">
+                <i class="bi bi-card-checklist me-1"></i>Take attendance
+              </button>
+              <button class="btn btn-sm btn-link text-decoration-none" @click="loadAttendees()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+              </button>
+            </div>
           </div>
 
           <form class="d-flex gap-2 mb-2" @submit.prevent="markManually()">
@@ -144,12 +261,93 @@
       <img :src="qrDataUrl" alt="Check-in QR code">
       <small>Tap anywhere to close</small>
     </div>
+
+    <!-- Manual roster: take attendance without the QR code -->
+    <div v-if="rosterOpen && selected" class="roster-backdrop" @click.self="closeRoster()">
+      <div class="roster-panel" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+        <div class="roster-head">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <h2 id="rosterTitle" class="h5 mb-0">Take attendance</h2>
+              <small class="text-secondary">{{ selected.title }} · {{ formatDate(selected.date) }}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" title="Close" @click="closeRoster()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <span class="fw-semibold">
+              <span class="text-success">{{ presentCount }}</span> of {{ roster.length }} present
+              <small v-if="filteredRoster.length !== roster.length" class="text-secondary fw-normal">
+                · {{ shownPresentCount }} of {{ filteredRoster.length }} shown
+              </small>
+            </span>
+            <button class="btn btn-sm btn-link text-decoration-none" :disabled="rosterLoading" @click="loadRoster()">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+
+          <div class="row g-2 mt-1">
+            <div class="col-12 col-md-6">
+              <input v-model="rosterSearch" type="search" class="form-control form-control-sm"
+                     placeholder="Search name or phone…">
+            </div>
+            <div class="col-6 col-md-3">
+              <select v-model="rosterMinistry" class="form-select form-select-sm" aria-label="Ministry">
+                <option value="">All ministries</option>
+                <option v-for="m in rosterMinistries" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <select v-model="rosterCell" class="form-select form-select-sm" aria-label="Cell">
+                <option value="">All cells</option>
+                <option v-for="c in rosterCells" :key="c" :value="c">{{ c }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <button class="btn btn-sm btn-success" :disabled="rosterBulkBusy || !filteredRoster.length" @click="bulkMark(true)">
+              <i class="bi bi-check2-all me-1"></i>Mark all shown present
+            </button>
+            <button class="btn btn-sm btn-outline-danger" :disabled="rosterBulkBusy || !filteredRoster.length" @click="bulkMark(false)">
+              <i class="bi bi-x-circle me-1"></i>Clear all shown
+            </button>
+          </div>
+        </div>
+
+        <div class="roster-body">
+          <div v-if="rosterLoading && !roster.length" class="text-center text-secondary py-5">
+            <span class="spinner-border spinner-border-sm me-2"></span>Loading members…
+          </div>
+          <p v-else-if="!filteredRoster.length" class="text-center text-secondary py-5 mb-0">No members match.</p>
+          <label v-for="m in filteredRoster" :key="m.id" class="roster-row" :class="{ present: m.present }"
+                 :for="`roster-${m.id}`">
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ m.name }}</div>
+              <small class="text-secondary">
+                {{ m.phone }}
+                <span v-if="m.ministry"> · {{ m.ministry }}</span>
+                <span v-if="m.cell"> · {{ m.cell }}</span>
+                <span v-if="m.present && m.method && m.method !== 'manual'"> · {{ methodLabel(m.method) }}</span>
+              </small>
+            </div>
+            <div class="form-check form-switch mb-0 ms-2">
+              <input :id="`roster-${m.id}`" class="form-check-input roster-switch" type="checkbox" role="switch"
+                     :checked="m.present" :disabled="rosterPending[m.id]" @change="toggleRosterMember(m)">
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 import axios from 'axios'
 import QRCode from 'qrcode'
+import { renderTemplate, SAMPLE_MEMBER, smsParts } from '../utils/messageTemplate'
 
 export default {
   name: 'Attendance',
@@ -167,10 +365,66 @@ export default {
       manualName: '',
       saving: false,
       refreshTimer: null,
-      newSession: this.emptySession()
+      newSession: this.emptySession(),
+
+      // Manual roster
+      rosterOpen: false,
+      roster: [],
+      rosterLoading: false,
+      rosterSearch: '',
+      rosterMinistry: '',
+      rosterCell: '',
+      rosterPending: {},
+      rosterBulkBusy: false,
+      rosterSyncTimer: null,
+
+      // Missed-services follow-up
+      followup: { enabled: false, missed_count: 3, messageTemplateId: null, last_run_at: null },
+      templates: [],
+      followupSaving: false,
+      followupRunning: false,
+      followupPreview: { counted: [], absentees: [] },
+      previewLoading: false,
+      showHistory: false,
+      history: [],
+      sampleMember: SAMPLE_MEMBER
     }
   },
   computed: {
+    rosterMinistries() {
+      return [...new Set(this.roster.map(m => m.ministry).filter(Boolean))].sort()
+    },
+    rosterCells() {
+      return [...new Set(this.roster.map(m => m.cell).filter(Boolean))].sort()
+    },
+    filteredRoster() {
+      const q = this.rosterSearch.trim().toLowerCase()
+      const digits = q.replace(/\D/g, '')
+      return this.roster.filter(m =>
+        (!this.rosterMinistry || m.ministry === this.rosterMinistry) &&
+        (!this.rosterCell || m.cell === this.rosterCell) &&
+        (!q || String(m.name || '').toLowerCase().includes(q) ||
+          (digits.length >= 3 && String(m.phone || '').replace(/\D/g, '').includes(digits)))
+      )
+    },
+    presentCount() {
+      return this.roster.filter(m => m.present).length
+    },
+    shownPresentCount() {
+      return this.filteredRoster.filter(m => m.present).length
+    },
+    followupTemplate() {
+      return this.templates.find(t => t.id === this.followup.messageTemplateId) || null
+    },
+    followupPreviewText() {
+      return this.followupTemplate ? renderTemplate(this.followupTemplate.body, SAMPLE_MEMBER) : ''
+    },
+    followupPreviewParts() {
+      return smsParts(this.followupPreviewText)
+    },
+    toMessage() {
+      return this.followupPreview.absentees.filter(a => !a.alreadyAlerted)
+    },
     checkinUrl() {
       return this.selected ? `${window.location.origin}/checkin?s=${this.selected.code}` : ''
     },
@@ -188,9 +442,13 @@ export default {
     axios.get('/api/members/', this.auth).then(r => { this.members = r.data }).catch(() => {})
     // Keep the attendee list live while the page is open
     this.refreshTimer = setInterval(() => { if (this.selected) this.loadAttendees(true) }, 15000)
+    this.loadFollowup()
+    window.addEventListener('keydown', this.onKeydown)
   },
   beforeUnmount() {
     clearInterval(this.refreshTimer)
+    clearTimeout(this.rosterSyncTimer)
+    window.removeEventListener('keydown', this.onKeydown)
   },
   methods: {
     today() {
@@ -315,6 +573,176 @@ export default {
         this.$toast.error(error)
       }
     },
+    formatShortDate(d) {
+      return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    },
+    formatDateTime(t) {
+      return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    },
+    onKeydown(e) {
+      if (e.key === 'Escape' && this.rosterOpen) this.closeRoster()
+    },
+
+    // ---------- manual roster ----------
+    openRoster() {
+      this.rosterOpen = true
+      this.rosterSearch = ''
+      this.rosterMinistry = ''
+      this.rosterCell = ''
+      this.roster = []
+      this.loadRoster()
+    },
+    closeRoster() {
+      this.rosterOpen = false
+      this.loadAttendees(true)
+    },
+    async loadRoster() {
+      if (!this.selected) return
+      this.rosterLoading = true
+      try {
+        const { data } = await axios.get(`/api/attendance/sessions/${this.selected.id}/roster`, this.auth)
+        this.roster = data
+      } catch (error) {
+        this.$toast.error(error)
+      } finally {
+        this.rosterLoading = false
+      }
+    },
+    // Refresh the side-panel attendee list shortly after a burst of changes
+    syncAttendeesSoon() {
+      clearTimeout(this.rosterSyncTimer)
+      this.rosterSyncTimer = setTimeout(() => this.loadAttendees(true), 600)
+    },
+    async toggleRosterMember(m) {
+      const present = !m.present
+      const prevMethod = m.method
+      m.present = present
+      m.method = present ? 'manual' : null
+      this.rosterPending = { ...this.rosterPending, [m.id]: true }
+      try {
+        await axios.post(`/api/attendance/sessions/${this.selected.id}/roster`, { memberIds: [m.id], present }, this.auth)
+        this.syncAttendeesSoon()
+      } catch (error) {
+        m.present = !present
+        m.method = prevMethod
+        this.$toast.error(error)
+      } finally {
+        const rest = { ...this.rosterPending }
+        delete rest[m.id]
+        this.rosterPending = rest
+      }
+    },
+    async bulkMark(present) {
+      const targets = this.filteredRoster.filter(m => m.present !== present)
+      if (!targets.length) {
+        return this.$toast.success(present ? 'Everyone shown is already present' : 'No one shown is marked present')
+      }
+      const msg = present
+        ? `Mark ${targets.length} member${targets.length === 1 ? '' : 's'} present?`
+        : `Remove ${targets.length} member${targets.length === 1 ? '' : 's'} from this session's attendance?`
+      if (!confirm(msg)) return
+
+      const previous = targets.map(m => ({ m, present: m.present, method: m.method }))
+      targets.forEach(m => { m.present = present; m.method = present ? 'manual' : null })
+      this.rosterBulkBusy = true
+      try {
+        const { data } = await axios.post(`/api/attendance/sessions/${this.selected.id}/roster`,
+          { memberIds: targets.map(m => m.id), present }, this.auth)
+        this.$toast.success(present ? `${data.changed} marked present` : `${data.changed} removed`)
+        this.loadAttendees(true)
+      } catch (error) {
+        previous.forEach(p => { p.m.present = p.present; p.m.method = p.method })
+        this.$toast.error(error)
+      } finally {
+        this.rosterBulkBusy = false
+      }
+    },
+
+    // ---------- missed-services follow-up ----------
+    async loadFollowup() {
+      try {
+        const [cfg, tpl] = await Promise.all([
+          axios.get('/api/attendance/followup', this.auth),
+          axios.get('/api/templates', this.auth).catch(() => ({ data: [] }))
+        ])
+        this.followup = cfg.data
+        this.templates = tpl.data
+      } catch (error) {
+        this.$toast.error(error)
+      }
+      this.loadFollowupPreview(true)
+    },
+    async saveFollowup() {
+      const n = Number(this.followup.missed_count)
+      if (!Number.isInteger(n) || n < 1 || n > 10) return this.$toast.error('Number of services must be a whole number from 1 to 10')
+      if (this.followup.enabled && !this.followup.messageTemplateId) return this.$toast.error('Choose a message template before enabling')
+      this.followupSaving = true
+      try {
+        const { data } = await axios.post('/api/attendance/followup', {
+          enabled: this.followup.enabled,
+          missed_count: n,
+          messageTemplateId: this.followup.messageTemplateId
+        }, this.auth)
+        this.followup = data
+        this.$toast.success(data.enabled ? 'Follow-up saved and enabled' : 'Follow-up saved (disabled)')
+        this.loadFollowupPreview(true)
+      } catch (error) {
+        this.$toast.error(error)
+      } finally {
+        this.followupSaving = false
+      }
+    },
+    async loadFollowupPreview(silent = false) {
+      this.previewLoading = true
+      try {
+        const { data } = await axios.get('/api/attendance/followup/preview', this.auth)
+        this.followupPreview = data
+      } catch (error) {
+        if (!silent) this.$toast.error(error)
+      } finally {
+        this.previewLoading = false
+      }
+    },
+    async runFollowup() {
+      if (!this.followup.messageTemplateId) return this.$toast.error('Choose a message template and save first')
+      await this.loadFollowupPreview(true)
+      const count = this.toMessage.length
+      if (!count) return this.$toast.success('No one needs a follow-up message right now')
+      const noPhone = this.toMessage.filter(a => !a.phone).length
+      const tplName = this.followupTemplate ? `"${this.followupTemplate.title}"` : 'the saved template'
+      const extra = noPhone ? ` (${noPhone} without a phone number will be skipped)` : ''
+      if (!confirm(`Send ${tplName} to ${count} member${count === 1 ? '' : 's'} now${extra}?`)) return
+      this.followupRunning = true
+      try {
+        const { data } = await axios.post('/api/attendance/followup/run', {}, this.auth)
+        const parts = [`${data.sent} sent`]
+        if (data.failed) parts.push(`${data.failed} failed`)
+        if (data.skipped) parts.push(`${data.skipped} skipped`)
+        if (data.failed) this.$toast.error(`Follow-up: ${parts.join(', ')} — see history for details`)
+        else this.$toast.success(`Follow-up: ${parts.join(', ')}`)
+        const cfg = await axios.get('/api/attendance/followup', this.auth)
+        this.followup = cfg.data
+        this.loadFollowupPreview(true)
+        if (this.showHistory || data.failed) { this.showHistory = true; this.loadHistory() }
+      } catch (error) {
+        this.$toast.error(error)
+      } finally {
+        this.followupRunning = false
+      }
+    },
+    toggleHistory() {
+      this.showHistory = !this.showHistory
+      if (this.showHistory) this.loadHistory()
+    },
+    async loadHistory() {
+      try {
+        const { data } = await axios.get('/api/attendance/followup/history', this.auth)
+        this.history = data
+      } catch (error) {
+        this.$toast.error(error)
+      }
+    },
+
     async copyLink() {
       try {
         await navigator.clipboard.writeText(this.checkinUrl)
@@ -371,4 +799,62 @@ export default {
 .qr-fullscreen p { font-size: clamp(1rem, 2.5vw, 1.75rem); color: var(--ggc-text-2); }
 .qr-fullscreen img { width: min(70vh, 85vw); height: auto; }
 .qr-fullscreen small { color: var(--ggc-text-3); margin-top: 1rem; }
+
+/* Follow-up card */
+.sms-preview {
+  background: var(--ggc-surface-2);
+  border: 1px solid var(--ggc-border);
+  border-radius: var(--ggc-radius-sm);
+  padding: .5rem .75rem;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.followup-list { max-height: 35vh; overflow-y: auto; }
+
+/* Manual roster */
+.roster-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1990;
+  background: rgba(15, 23, 42, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.roster-panel {
+  background: var(--ggc-surface);
+  border-radius: var(--ggc-radius-lg);
+  box-shadow: var(--ggc-shadow-lg);
+  width: min(760px, 100%);
+  height: min(90vh, 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.roster-head {
+  padding: 1rem;
+  border-bottom: 1px solid var(--ggc-border);
+}
+.roster-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: .25rem 1rem 1rem;
+}
+.roster-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .6rem .5rem;
+  border-bottom: 1px solid var(--ggc-border);
+  cursor: pointer;
+  margin: 0;
+}
+.roster-row.present { background: var(--ggc-success-soft); }
+.roster-row .min-w-0 { min-width: 0; }
+.roster-switch { width: 2.75em; height: 1.4em; cursor: pointer; }
+@media (max-width: 576px) {
+  .roster-backdrop { padding: 0; }
+  .roster-panel { width: 100%; height: 100%; border-radius: 0; }
+}
 </style>

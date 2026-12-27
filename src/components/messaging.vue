@@ -6,6 +6,16 @@
         </div>
         <hr>
 
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="smsTemplate" class="form-label mb-0">Use a template</label>
+            <router-link :to="{ name: 'templates' }" class="small">Manage templates</router-link>
+        </div>
+        <select id="smsTemplate" v-model="templateId" class="form-select form-select-sm mb-3"
+                :disabled="loadingTemplates" @change="applyTemplate">
+            <option :value="null">{{ loadingTemplates ? 'Loading templates…' : (templates.length ? '— Choose a template —' : 'No templates yet') }}</option>
+            <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.title }}</option>
+        </select>
+
         <label for="smsMessage" class="form-label">Message</label>
         <div class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Insert a variable">
             <small class="text-secondary me-1 align-self-center">Insert:</small>
@@ -42,19 +52,24 @@
             </p>
         </div>
 
-        <button class="btn btn-sm btn-outline-warning my-3 float-end"
-                :disabled="sending || !canSend" @click="sendMessage">
-            <span v-if="sending" class="spinner-border spinner-border-sm me-1"></span>
-            {{ sending ? `Sending ${progress}/${selectedMembers.length}…` : 'Send message' }}
-        </button>
+        <div class="d-flex justify-content-end flex-wrap gap-2 my-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    :disabled="savingTemplate || !canSaveTemplate" @click="saveAsTemplate">
+                <span v-if="savingTemplate" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="bi bi-bookmark-plus me-1"></i>Save as template
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning"
+                    :disabled="sending || !canSend" @click="sendMessage">
+                <span v-if="sending" class="spinner-border spinner-border-sm me-1"></span>
+                {{ sending ? `Sending ${progress}/${selectedMembers.length}…` : 'Send message' }}
+            </button>
+        </div>
     </div>
 </template>
 <script>
 import axios from 'axios'
-import { CHURCH } from '../utils/map'
-
-// Values that mean "nothing" on a member record
-const EMPTY = new Set(['', 'n/a', 'na', 'null', 'undefined'])
+import { getToken } from '../utils/auth'
+import { VARIABLES, SAMPLE_MEMBER, renderTemplate, unknownVariables, smsParts } from '../utils/messageTemplate'
 
 export default {
     props: ['selectedMembers'],
@@ -66,58 +81,49 @@ export default {
             previewIndex: 0,
             hardLimit: 612, // 4 SMS parts
             token: null,
-            // {key} placeholders; value(member) gives the text for one member
-            variables: [
-                { key: 'first_name', label: 'First name', example: 'Kwame', value: m => String(m.name || '').trim().split(/\s+/)[0] },
-                { key: 'name', label: 'Full name', example: 'Kwame Mensah', value: m => m.name },
-                { key: 'phone', label: 'Phone', example: '0244123456', value: m => m.phone },
-                { key: 'ministry', label: 'Ministry', example: 'youth', value: m => m.ministry },
-                { key: 'cell', label: 'Cell', example: 'glory chapel', value: m => m.cell },
-                { key: 'department', label: 'Department', example: 'music', value: m => m.department },
-                { key: 'location', label: 'Location', example: 'Klagon', value: m => m.location },
-                { key: 'church', label: 'Church', example: CHURCH.name, value: () => CHURCH.name },
-            ]
+            // {key} placeholders shown as "Insert" buttons
+            variables: VARIABLES,
+            templates: [],
+            templateId: null,
+            loadingTemplates: false,
+            savingTemplate: false,
         }
     },
     created() {
-        this.token = this.getCookie('token')
+        this.token = getToken()
+        this.loadTemplates()
     },
     computed: {
-        variableMap() {
-            return Object.fromEntries(this.variables.map(v => [v.key, v]))
-        },
         // {something} that isn't a known variable — blocks sending so members
         // never receive a literal "{frist_name}"
         unknownVariables() {
-            const found = this.message.match(/\{[^{}\s]*\}/g) || []
-            return [...new Set(found)].filter(t => !this.variableMap[t.slice(1, -1).toLowerCase()])
+            return unknownVariables(this.message)
         },
         previewMember() {
             if (!this.selectedMembers.length) return null
             return this.selectedMembers[this.previewIndex % this.selectedMembers.length]
         },
         preview() {
-            const sample = this.previewMember || { name: 'Joyce Owusu', phone: '0244123456', ministry: 'women', cell: 'kodesh', department: 'music', location: 'Klagon' }
-            return this.render(sample)
+            return this.render(this.previewMember || SAMPLE_MEMBER)
         },
         // Size of the longest personalised message, and how many SMS parts it needs
         stats() {
             const members = this.selectedMembers.length ? this.selectedMembers : [null]
             let longest = 0
-            let unicode = false
+            let parts = 0
             for (const m of members) {
                 const text = m ? this.render(m) : this.preview
                 longest = Math.max(longest, text.length)
-                if (/[^\x00-\x7F]/.test(text)) unicode = true
+                parts = Math.max(parts, smsParts(text))
             }
-            // GSM: 160 single / 153 per part. Unicode (emoji, accents): 70 / 67.
-            const [single, multi] = unicode ? [70, 67] : [160, 153]
-            const parts = longest === 0 ? 0 : longest <= single ? 1 : Math.ceil(longest / multi)
             return { longest, parts }
         },
         canSend() {
             return this.selectedMembers.length > 0 && this.message.trim().length > 0 && !this.unknownVariables.length
-        }
+        },
+        canSaveTemplate() {
+            return this.message.trim().length > 0 && !this.unknownVariables.length
+        },
     },
     watch: {
         selectedMembers() { this.previewIndex = 0 }
@@ -125,15 +131,48 @@ export default {
     methods: {
         // Replaces {variables} (and the old [name] tag) with this member's details
         render(member) {
-            return this.message
-                .replace(/\[name\]/gi, '{first_name}')
-                .replace(/\{([^{}\s]*)\}/g, (match, key) => {
-                    const v = this.variableMap[key.toLowerCase()]
-                    if (!v) return match
-                    const value = v.value(member)
-                    return value == null || EMPTY.has(String(value).trim().toLowerCase()) ? '' : String(value)
-                })
-                .replace(/[ \t]{2,}/g, ' ') // tidy gaps left by empty values
+            return renderTemplate(this.message, member)
+        },
+        authHeaders() {
+            return { headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${this.token}` } }
+        },
+        async loadTemplates() {
+            this.loadingTemplates = true
+            try {
+                const { data } = await axios.get('/api/templates', this.authHeaders())
+                this.templates = Array.isArray(data) ? data : []
+            } catch (error) {
+                this.$toast.error(error)
+            } finally {
+                this.loadingTemplates = false
+            }
+        },
+        applyTemplate() {
+            const template = this.templates.find(t => t.id === this.templateId)
+            // Reset so picking the same template again still fires @change
+            this.templateId = null
+            if (!template) return
+            if (this.message.trim() && this.message !== template.body &&
+                !confirm(`Replace your message with the "${template.title}" template?`)) return
+            this.message = template.body
+            this.$nextTick(() => { if (this.$refs.textarea) this.$refs.textarea.focus() })
+        },
+        async saveAsTemplate() {
+            if (!this.canSaveTemplate) return
+            const input = prompt('Name this template')
+            if (input == null) return
+            const title = input.trim()
+            if (!title) return this.$toast.error('Please enter a title for the template.')
+            this.savingTemplate = true
+            try {
+                await axios.post('/api/templates', { title, body: this.message.trim() }, this.authHeaders())
+                this.$toast.success(`Saved as template "${title}"`)
+                await this.loadTemplates()
+            } catch (error) {
+                this.$toast.error(error)
+            } finally {
+                this.savingTemplate = false
+            }
         },
         insertVariable(key) {
             const el = this.$refs.textarea
@@ -162,9 +201,7 @@ export default {
                 axios.post('/api/members/send', {
                     recipient: member.phone,
                     message: this.render(member),
-                }, {
-                    headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${this.token}` }
-                }).finally(() => { this.progress++ })
+                }, this.authHeaders()).finally(() => { this.progress++ })
             ))
 
             const failed = results
@@ -182,14 +219,6 @@ export default {
             }
             if (!failed.length) this.message = ''
             this.sending = false
-        },
-        getCookie(cname) {
-            const name = cname + '='
-            for (let c of document.cookie.split(';')) {
-                c = c.trim()
-                if (c.indexOf(name) === 0) return c.substring(name.length)
-            }
-            return ''
         },
     },
 }

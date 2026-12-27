@@ -4,6 +4,7 @@ const { Op, fn, col } = require('sequelize')
 const db = require('../models')
 const { getDeviceToken, setDeviceCookie, issueDevice, findDevice } = require('../utils/device')
 const { joiPhone } = require('../utils/phone')
+const followup = require('../utils/followup')
 
 // ---------- helpers ----------
 
@@ -236,6 +237,9 @@ module.exports = {
         session.is_open = !session.is_open
         await session.save()
         res.send(session)
+        // Closing a service may complete a missed-services streak: run the
+        // follow-up in the background (autoRun checks enabled/pending, never throws)
+        if (!session.is_open) followup.autoRun('session closed')
     },
 
     // New QR code, e.g. if the old one was photographed and shared
@@ -276,4 +280,130 @@ module.exports = {
         await db.attendance.destroy({ where: { id: req.params.attendanceId } })
         res.sendStatus(200)
     },
+
+    // ---------- manual roster (no QR code) ----------
+
+    // Every member with whether they're present in this session
+    getRoster: async (req, res) => {
+        const session = await db.attendance_session.findByPk(req.params.id)
+        if (!session) return res.status(404).send('session not found')
+        const [members, rows] = await Promise.all([
+            db.member.findAll({ attributes: ['id', 'name', 'phone', 'ministry', 'cell'], order: [['name', 'ASC']] }),
+            db.attendance.findAll({ where: { attendanceSessionId: session.id }, attributes: ['id', 'memberId', 'method'], raw: true })
+        ])
+        const byMember = Object.fromEntries(rows.map(r => [r.memberId, r]))
+        res.send(members.map(m => {
+            const a = byMember[m.id]
+            return {
+                id: m.id, name: m.name, phone: m.phone, ministry: m.ministry, cell: m.cell,
+                present: Boolean(a), method: a ? a.method : null, attendanceId: a ? a.id : null
+            }
+        }))
+    },
+
+    // Mark several members present / absent. Allowed for any session (after the fact too).
+    setRoster: async (req, res) => {
+        const schema = Joi.object({
+            memberIds: Joi.array().items(Joi.number().integer().positive()).min(1).max(5000).required(),
+            present: Joi.boolean().required()
+        })
+        const { value, error } = schema.validate(req.body, { stripUnknown: true })
+        if (error) return res.status(400).send(error.details[0].message)
+
+        const session = await db.attendance_session.findByPk(req.params.id)
+        if (!session) return res.status(404).send('session not found')
+        const ids = [...new Set(value.memberIds)]
+
+        let changed = 0
+        if (value.present) {
+            const members = await db.member.findAll({ where: { id: { [Op.in]: ids } }, attributes: ['id'], raw: true })
+            for (const m of members) {
+                const { already } = await recordAttendance(m.id, session.id, 'manual')
+                if (!already) changed++
+            }
+        } else {
+            changed = await db.attendance.destroy({ where: { attendanceSessionId: session.id, memberId: { [Op.in]: ids } } })
+        }
+        res.send({ changed })
+    },
+
+    // ---------- missed-services follow-up ----------
+
+    getFollowup: async (req, res) => {
+        res.send(followupJson(await followup.getConfig()))
+    },
+
+    saveFollowup: async (req, res) => {
+        const range = 'Number of services must be a whole number from 1 to 10'
+        const schema = Joi.object({
+            enabled: Joi.boolean().required(),
+            missed_count: Joi.number().integer().min(1).max(10).required()
+                .messages({ 'number.base': range, 'number.integer': range, 'number.min': range, 'number.max': range }),
+            messageTemplateId: Joi.number().integer().positive().allow(null).default(null)
+        })
+        const { value, error } = schema.validate(req.body, { stripUnknown: true })
+        if (error) return res.status(400).send(error.details[0].message)
+
+        if (value.messageTemplateId != null) {
+            const template = await db.message_template.findByPk(value.messageTemplateId)
+            if (!template) return res.status(400).send('That message template no longer exists')
+        }
+        if (value.enabled && value.messageTemplateId == null) {
+            return res.status(400).send('Choose a message template before enabling')
+        }
+
+        const c = await followup.getConfig()
+        c.enabled = value.enabled
+        c.missed_count = value.missed_count
+        c.messageTemplateId = value.messageTemplateId
+        await c.save()
+        res.send(followupJson(c))
+    },
+
+    // Who would be messaged right now (nothing is sent)
+    previewFollowup: async (req, res) => {
+        const { sessions, absentees } = await followup.findAbsentees(await followup.getConfig())
+        res.send({
+            counted: sessions.map(s => ({ id: s.id, title: s.title, date: s.date })),
+            absentees: absentees.map(a => ({
+                id: a.member.id,
+                name: a.member.name,
+                phone: a.member.phone,
+                ministry: a.member.ministry,
+                lastAttended: a.lastAttended,
+                alreadyAlerted: a.alreadyAlerted
+            }))
+        })
+    },
+
+    // Manual "Send now": runs even when automatic sending is disabled
+    runFollowup: async (req, res) => {
+        res.send(await followup.runFollowup({ send: true, force: true }))
+    },
+
+    followupHistory: async (req, res) => {
+        const rows = await db.absence_alert.findAll({
+            include: [
+                { model: db.member, attributes: ['id', 'name', 'phone'] },
+                { model: db.attendance_session, attributes: ['id', 'title', 'date'] }
+            ],
+            order: [['createdAt', 'DESC'], ['id', 'DESC']],
+            limit: 50
+        })
+        res.send(rows.map(r => ({
+            id: r.id,
+            status: r.status,
+            error: r.error,
+            missed: r.missed,
+            createdAt: r.createdAt,
+            member: r.member ? { id: r.member.id, name: r.member.name, phone: r.member.phone } : null,
+            session: r.attendance_session
+                ? { id: r.attendance_session.id, title: r.attendance_session.title, date: r.attendance_session.date }
+                : null
+        })))
+    },
+}
+
+function followupJson(c) {
+    return { enabled: c.enabled, missed_count: c.missed_count, messageTemplateId: c.messageTemplateId, last_run_at: c.last_run_at }
 }

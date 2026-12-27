@@ -72,15 +72,24 @@ import 'leaflet.markercluster/dist/MarkerCluster.css'
 import {
   CHURCH, MINISTRY_COLORS, OTHER_COLOR, addBaseLayer, churchIcon, escapeHtml, hasPin, ministryColor
 } from '../utils/map'
+import { loadGroups } from '../utils/groups'
+
+// Filter key for members whose ministry isn't one of the managed ministries
+const OTHER_KEY = '__other'
+
+function buildFilters(names) {
+  return [
+    ...names.map(name => ({ key: name.toLowerCase(), label: name, color: ministryColor(name) })),
+    { key: OTHER_KEY, label: 'other', color: OTHER_COLOR }
+  ]
+}
 
 export default {
   name: 'MemberMap',
   props: { navData: Object },
   data() {
-    const ministryFilters = [
-      ...Object.entries(MINISTRY_COLORS).map(([key, color]) => ({ key, label: key, color })),
-      { key: 'other', label: 'other', color: OTHER_COLOR }
-    ]
+    // Until /api/groups loads, show the four standard ministries
+    const ministryFilters = buildFilters(Object.keys(MINISTRY_COLORS))
     return {
       token: null,
       members: [],
@@ -149,6 +158,7 @@ export default {
     this.resizeObserver.observe(this.$refs.map)
 
     if (this.token) this.loadMembers()
+    this.loadMinistries()
   },
   beforeUnmount() {
     if (this.resizeObserver) this.resizeObserver.disconnect()
@@ -157,12 +167,27 @@ export default {
   },
   methods: {
     hasPin,
+    async loadMinistries() {
+      try {
+        const groups = await loadGroups()
+        const oldKeys = this.ministryFilters.map(f => f.key)
+        const filters = buildFilters(groups.ministry)
+        // Keep chips the user switched off; new ones start switched on
+        this.activeMinistries = filters
+          .map(f => f.key)
+          .filter(k => !oldKeys.includes(k) || this.activeMinistries.includes(k))
+        this.ministryFilters = filters
+        this.drawMarkers()
+      } catch (error) {
+        this.$toast.error(error)
+      }
+    },
     ministryKey(m) {
-      const k = String(m.ministry || '').toLowerCase()
-      return MINISTRY_COLORS[k] ? k : 'other'
+      const k = String(m.ministry || '').trim().toLowerCase()
+      return this.ministryFilters.some(f => f.key === k && k !== OTHER_KEY) ? k : OTHER_KEY
     },
     colorFor(m) {
-      return ministryColor(m.ministry)
+      return this.ministryKey(m) === OTHER_KEY ? OTHER_COLOR : ministryColor(m.ministry)
     },
     toggleMinistry(key) {
       this.activeMinistries = this.activeMinistries.includes(key)

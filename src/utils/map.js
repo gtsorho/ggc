@@ -17,8 +17,30 @@ export const MINISTRY_COLORS = {
 }
 export const OTHER_COLOR = '#64748b'
 
+// Ministries are managed in the app, so any ministry beyond the four above gets
+// a stable colour from this palette (picked by hashing its name). None of these
+// repeat the four fixed colours or the grey OTHER_COLOR.
+const EXTRA_COLORS = [
+  '#7c3aed', // violet
+  '#0891b2', // cyan
+  '#ea580c', // orange
+  '#dc2626', // red
+  '#0d9488', // teal
+  '#a16207', // ochre
+  '#65a30d', // lime
+  '#4338ca'  // indigo
+]
+
+function hashName(name) {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return h
+}
+
 export function ministryColor(ministry) {
-  return MINISTRY_COLORS[String(ministry || '').toLowerCase()] || OTHER_COLOR
+  const key = String(ministry || '').trim().toLowerCase()
+  if (!key) return OTHER_COLOR
+  return MINISTRY_COLORS[key] || EXTRA_COLORS[hashName(key) % EXTRA_COLORS.length]
 }
 
 export function addBaseLayer(map) {

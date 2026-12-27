@@ -140,6 +140,7 @@
 import axios from 'axios'
 import Messaging from '../components/messaging.vue'
 import { phoneError } from '../utils/phone'
+import { loadGroups, groupOptions } from '../utils/groups'
 
 export default {
     components: {
@@ -153,9 +154,7 @@ export default {
             activeIndex: 1,
             menuItems: ['Add Member', 'Membership', 'Send Message'],
             statuses:['single','married','child'],
-            cells:['open house','glory chapel','porters', 'kodesh','N/A'],
-            departments:['protocol','music', 'N/A'],
-            ministries:['women','men','youth','children'],
+            groups:{ department:[], ministry:[], cell:[] },
             update:false,
             members:[],
             selectedItems: [],
@@ -167,6 +166,10 @@ export default {
         }
     },
     computed: {
+        // Group lists come from /api/groups; a member's legacy value is kept as an option
+        departments() { return groupOptions(this.groups.department, this.member.department, true) },
+        ministries() { return groupOptions(this.groups.ministry, this.member.ministry) },
+        cells() { return groupOptions(this.groups.cell, this.member.cell, true) },
         // Errors show once a number is typed, or after a save attempt
         phoneErrors() {
             const show = v => this.phoneChecked || (v != null && String(v).trim() !== '')
@@ -179,6 +182,7 @@ export default {
     created(){
         this.token = this.getCookie('token')
         if(this.token) this.getMembers()
+        this.loadGroupLists()
     },
     methods:{
         setActive(index) {
@@ -198,6 +202,19 @@ export default {
         getType(index){
             return this.typeofDept[index]
         },
+        loadGroupLists(){
+            loadGroups().then(groups => {
+                this.groups = groups
+                // Default ministry 'youth' may not exist; fall back to the first one
+                if (!this.update && this.member.ministry === 'youth' && !groups.ministry.includes('youth')) {
+                    this.member.ministry = this.defaultMinistry()
+                }
+            }).catch(error => this.$toast.error(error))
+        },
+        defaultMinistry(){
+            const list = (this.groups && this.groups.ministry) || []
+            return !list.length || list.includes('youth') ? 'youth' : list[0]
+        },
         emptyMember(){
             return {
                 name:null,
@@ -207,7 +224,7 @@ export default {
                 profession:null,
                 dob:null,
                 status:'single',
-                ministry:'youth',
+                ministry:this.defaultMinistry(),
                 department:'N/A',
                 cell:'N/A'
             }

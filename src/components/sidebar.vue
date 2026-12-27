@@ -15,7 +15,8 @@
         aria-label="Collapse sidebar"
         @click="$emit('collapse')"
       >
-        <i class="bi bi-chevron-double-left"></i>
+        <i class="bi bi-chevron-double-left desktop-only"></i>
+        <i class="bi bi-x-lg mobile-only"></i>
       </button>
     </div>
 
@@ -94,9 +95,9 @@ export default {
         groups: [
           {
             label: 'Overview',
-            adminOnly: true,
             items: [
-              { route: 'dashboards', label: 'Dashboard', icon: 'bi-grid-1x2' },
+              { route: 'dashboards', label: 'Finance Dashboard', icon: 'bi-grid-1x2', adminOnly: true },
+              { route: 'overview', label: 'People Overview', icon: 'bi-house-heart' },
             ]
           },
           {
@@ -105,6 +106,8 @@ export default {
               { route: 'members', label: 'Members', icon: 'bi-people' },
               { route: 'membermap', label: 'Member Map', icon: 'bi-geo-alt' },
               { route: 'attendance', label: 'Attendance', icon: 'bi-qr-code-scan' },
+              { route: 'groups', label: 'Groups', icon: 'bi-diagram-3' },
+              { route: 'templates', label: 'Message Templates', icon: 'bi-chat-left-text' },
               { route: 'events', label: 'Events', icon: 'bi-calendar2-event' },
             ]
           },
@@ -132,7 +135,10 @@ export default {
       },
       // Officers don't see the Dashboard or Finance sections
       visibleGroups() {
-        return this.groups.filter(g => !g.adminOnly || this.admin)
+        return this.groups
+          .filter(g => !g.adminOnly || this.admin)
+          .map(g => ({ ...g, items: g.items.filter(i => !i.adminOnly || this.admin) }))
+          .filter(g => g.items.length)
       }
     },
     methods: {
@@ -270,4 +276,27 @@ export default {
 }
 .collapsed .nav-footer { padding: .75rem .6rem; }
 .nav_btn.logout:hover { background: rgba(220, 38, 38, .15); color: #fca5a5; }
+
+.mobile-only { display: none; }
+
+/* Phones: off-canvas drawer that slides over the page (Main.vue adds the backdrop) */
+@media (max-width: 767.98px) {
+  .sidenav,
+  .sidenav.collapsed {
+    width: min(280px, 86vw);
+    transform: translateX(0);
+    transition: transform .25s ease, box-shadow .25s ease;
+    box-shadow: var(--ggc-shadow-lg);
+  }
+  .sidenav.collapsed {
+    transform: translateX(-100%);
+    box-shadow: none;
+    visibility: hidden;
+    transition: transform .25s ease, visibility 0s linear .25s;
+  }
+  .desktop-only { display: none; }
+  .mobile-only { display: inline-block; }
+  .icon-btn { width: 40px; height: 40px; font-size: 1rem; }
+  .nav_btn { padding: .75rem .8rem; font-size: .95rem; }
+}
 </style>

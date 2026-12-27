@@ -19,6 +19,12 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: true
         },
+        // Set once the missed-services follow-up has run for this session
+        followup_processed: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false
+        },
     })
     return attendance_session
 }
