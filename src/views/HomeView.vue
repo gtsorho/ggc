@@ -28,7 +28,8 @@
 				<label class="form-label" for="username">Username</label>
 				<div class="input-icon">
 					<i class="bi bi-person"></i>
-					<input type="text" v-model="creds.username" name="username" id="username" autocomplete="username"
+					<input type="text" v-model.trim="creds.username" name="username" id="username" autocomplete="username"
+						autocapitalize="none" autocorrect="off" spellcheck="false"
 						class="form-control" placeholder="Enter your username">
 				</div>
 

@@ -1,4 +1,5 @@
 const db = require('../models')
+const { Sequelize } = require('sequelize')
 const Joi = require('joi')
 require('dotenv').config()
 const bcrypt = require('bcrypt')
@@ -111,7 +112,13 @@ module.exports = {
     },
 
     login: async (req, res) => {
-        let user = await db.user.findOne({where:{username:req.body.username}})
+        // Ignore surrounding spaces and letter case ("Ggc.admin " from a phone
+        // keyboard should still match "ggc.admin")
+        const username = String(req.body.username || '').trim()
+        if (!username) return res.status(400).send('invalid username')
+        let user = await db.user.findOne({
+            where: Sequelize.where(Sequelize.fn('LOWER', Sequelize.col('username')), username.toLowerCase())
+        })
         if(!user) return res.status(400).send('invalid username')
 
         const validPass = await bcrypt.compare(req.body.password || '', user.password)
