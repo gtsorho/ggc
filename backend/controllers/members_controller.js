@@ -60,7 +60,7 @@ module.exports = {
                 department: Joi.string().required(),
                 cell: Joi.string().required(),
                 location: Joi.string().required(),
-                profession: Joi.string().allow(null),
+                profession: Joi.string().trim().max(100).required().label('Profession').messages({ 'string.empty': 'Profession is required', 'any.required': 'Profession is required' }),
                 ...extraFields(),
                 latitude: Joi.number().min(-90).max(90).allow(null),
                 longitude: Joi.number().min(-180).max(180).allow(null)
@@ -78,7 +78,7 @@ module.exports = {
             'dob': req.body.dob,
             'status': req.body.status,
             'location': req.body.location,
-            'profession': req.body.profession,
+            'profession': validate.value.profession,
             'ministry': req.body.ministry,
             'cell': req.body.cell,
             'department': req.body.department,
@@ -112,7 +112,7 @@ module.exports = {
                 department: Joi.string().allow(null),
                 cell: Joi.string().allow(null),
                 location: Joi.string().allow(null),
-                profession: Joi.string().allow(null),
+                profession: Joi.string().trim().max(100).label('Profession').messages({ 'string.empty': 'Profession is required', 'string.base': 'Profession is required' }),
                 ...extraFields()
             }).unknown(true)
             return schema.validate(member)
@@ -127,7 +127,7 @@ module.exports = {
             'dob': req.body.dob,
             'status': req.body.status,
             'location': req.body.location,
-            'profession': req.body.profession,
+            'profession': validate.value.profession,
             'ministry': req.body.ministry,
             'cell': req.body.cell,
             'department': req.body.department,

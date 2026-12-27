@@ -32,8 +32,8 @@
                     <input type="text" required v-model="member.location" class="form-control form-control-sm" id="nmLocation" placeholder="Klagon Near ....">
                 </div>
                 <div class="col-md-6 my-2">
-                    <label for="nmProfession" class="form-label">Profession</label>
-                    <input type="text" v-model="member.profession" class="form-control form-control-sm" id="nmProfession" placeholder="Officer">
+                    <label for="nmProfession" class="form-label">Profession <span class="text-danger">*</span></label>
+                    <input type="text" v-model="member.profession" required maxlength="100" class="form-control form-control-sm" id="nmProfession" placeholder="Officer">
                 </div>
                 <div class="col-md-4 col-6 my-2">
                     <label for="nmDob" class="form-label">Date of Birth <span class="text-danger">*</span></label>
@@ -187,6 +187,7 @@ export default {
         },
         createMember(){
             this.phoneChecked = true
+            if (!String(this.member.profession || '').trim()) { this.$toast.error('Profession is required'); return false }
             const phoneMsg = this.phoneErrors.phone || this.phoneErrors.phone_two || this.phoneErrors.emergency_contact_phone
             // the problem may be in the collapsed Extras section
             if (!this.phoneErrors.phone && phoneMsg) this.showExtras = true

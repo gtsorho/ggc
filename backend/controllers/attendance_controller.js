@@ -86,7 +86,7 @@ const memberSchema = Joi.object({
     department: Joi.string().required(),
     cell: Joi.string().required(),
     location: Joi.string().trim().required(),
-    profession: Joi.string().allow(null, ''),
+    profession: Joi.string().trim().max(100).required().label('Profession').messages({ 'string.empty': 'Profession is required', 'any.required': 'Profession is required' }),
     emergency_contact_name: Joi.string().trim().max(100).allow(null, ''),
     emergency_contact_phone: joiPhone().allow(null, '').label('Emergency contact phone'),
     latitude: Joi.number().min(-90).max(90).allow(null),
@@ -181,7 +181,7 @@ module.exports = {
             const member = await db.member.create({
                 ...value,
                 phone_two: value.phone_two || null,
-                profession: value.profession || null,
+                profession: value.profession,
                 emergency_contact_name: value.emergency_contact_name || null,
                 emergency_contact_phone: value.emergency_contact_phone || null,
                 date_joined: followup.localDate(new Date())
