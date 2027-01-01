@@ -41,7 +41,8 @@
                 <td>{{ formatDate(s.date) }}</td>
                 <td class="text-center">{{ s.attendees }}</td>
                 <td>
-                  <span v-if="s.accepting" class="chip chip-success">Accepting</span>
+                  <span v-if="s.accepting && s.open_until" class="chip chip-success" :title="`Extra time until ${formatTime(s.open_until)}`">Accepting until {{ formatTime(s.open_until) }}</span>
+                  <span v-else-if="s.accepting" class="chip chip-success">Accepting</span>
                   <span v-else-if="s.is_open" class="chip chip-warning">Not today</span>
                   <span v-else class="chip chip-danger">Closed</span>
                 </td>
@@ -187,8 +188,33 @@
             </div>
           </div>
 
-          <div v-if="selected.is_open && !selected.accepting" class="alert alert-warning small py-2">
-            Check-in only works on the session's date ({{ formatDate(selected.date) }}).
+          <!-- Extra check-in time (e.g. the day after a service) -->
+          <div v-if="selected.accepting && selected.open_until" class="extend-box ok">
+            <div class="flex-grow-1">
+              <i class="bi bi-hourglass-split me-1"></i>
+              Accepting check-ins until <strong>{{ formatTime(selected.open_until) }}</strong>
+              <span class="text-secondary">({{ timeLeft(selected.open_until) }} left)</span>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <button class="btn btn-sm btn-outline-success" :disabled="extending" @click="extend(1, true)">+1 hour</button>
+              <button class="btn btn-sm btn-outline-danger" :disabled="extending" @click="extend(0)">Stop now</button>
+            </div>
+          </div>
+          <div v-else-if="!selected.accepting" class="extend-box">
+            <div class="flex-grow-1 small">
+              <template v-if="selected.is_open">Check-in only works on the session's date ({{ formatDate(selected.date) }}).</template>
+              <template v-else>Check-ins are closed for this session.</template>
+              Need more time?
+            </div>
+            <div class="input-group input-group-sm extend-controls">
+              <span class="input-group-text">Accept for</span>
+              <select v-model.number="extendHours" class="form-select" aria-label="Hours">
+                <option v-for="h in [1, 2, 3, 4, 6, 8, 12, 24]" :key="h" :value="h">{{ h }} hour{{ h > 1 ? 's' : '' }}</option>
+              </select>
+              <button class="btn btn-success" :disabled="extending" @click="extend(extendHours)">
+                <span v-if="extending" class="spinner-border spinner-border-sm me-1"></span>Open
+              </button>
+            </div>
           </div>
 
           <div class="text-center">
@@ -354,6 +380,8 @@ export default {
   props: { navData: Object },
   data() {
     return {
+      extendHours: 2,
+      extending: false,
       token: null,
       sessions: [],
       selected: null,
@@ -518,6 +546,30 @@ export default {
       } catch (error) {
         if (!silent) console.error(error)
       }
+    },
+    // Keep accepting check-ins for a few more hours (hours = 0 stops now)
+    async extend(hours, add = false) {
+      if (this.extending) return
+      this.extending = true
+      try {
+        await axios.post(`/api/attendance/sessions/${this.selected.id}/extend`, { hours, add }, this.auth)
+        this.$toast.success(hours === 0 ? 'Check-ins stopped' : add ? `Added ${hours} hour${hours > 1 ? 's' : ''}` : `Accepting check-ins for ${hours} hour${hours > 1 ? 's' : ''}`)
+        await this.loadSessions()
+      } catch (error) {
+        this.$toast.error(error)
+      } finally {
+        this.extending = false
+      }
+    },
+    formatTime(iso) {
+      const d = new Date(iso)
+      if (isNaN(d)) return ''
+      const sameDay = d.toDateString() === new Date().toDateString()
+      return d.toLocaleString('en-GB', sameDay ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    },
+    timeLeft(iso) {
+      const mins = Math.max(0, Math.round((new Date(iso) - Date.now()) / 60000))
+      return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`
     },
     async toggleSession() {
       const wasOpen = this.selected.is_open
@@ -765,6 +817,14 @@ export default {
 </script>
 
 <style scoped>
+.extend-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+  margin-bottom: .75rem; padding: .6rem .75rem; border-radius: 10px;
+  background: #fff8e6; border: 1px solid #f7e2a8; font-size: .85rem;
+}
+.extend-box.ok { background: #ecfdf3; border-color: #b7ebc8; }
+.extend-controls { width: auto; flex-wrap: nowrap; }
+.extend-controls .form-select { max-width: 7.5rem; }
 .qr-img {
   width: 100%;
   max-width: 280px;

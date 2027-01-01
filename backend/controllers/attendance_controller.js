@@ -37,13 +37,31 @@ function newSessionCode() {
     return crypto.randomBytes(6).toString('base64url') // 8 chars
 }
 
-// A session accepts check-ins only while open and only on its own date,
-// so a photographed QR code can't be reused later.
+// A session accepts check-ins while open on its own date, or during an extra
+// window (open_until) staff granted, e.g. to let people check in the day after.
+// Outside that a photographed QR code can't be reused.
+function isAccepting(session, now = new Date()) {
+    if (!session.is_open) return false
+    if (session.open_until && new Date(session.open_until) > now) return true
+    return session.date === todayStr() && !session.open_until
+}
+
+// An extra window that has ended closes the session again
+async function closeIfExpired(session, now = new Date()) {
+    if (session.is_open && session.open_until && new Date(session.open_until) <= now) {
+        session.is_open = false
+        session.open_until = null
+        await session.save()
+    }
+    return session
+}
+
 async function findOpenSession(code) {
     if (!code) return null
     const session = await db.attendance_session.findOne({ where: { code } })
-    if (!session || !session.is_open || session.date !== todayStr()) return null
-    return session
+    if (!session) return null
+    await closeIfExpired(session)
+    return isAccepting(session) ? session : null
 }
 
 const INVALID_SESSION = {
@@ -206,6 +224,7 @@ module.exports = {
 
     getSessions: async (req, res) => {
         const sessions = await db.attendance_session.findAll({ order: [['date', 'DESC'], ['id', 'DESC']] })
+        for (const s of sessions) await closeIfExpired(s)
         const counts = await db.attendance.findAll({
             attributes: ['attendanceSessionId', [fn('COUNT', col('id')), 'count']],
             group: ['attendanceSessionId'],
@@ -215,7 +234,8 @@ module.exports = {
         res.send(sessions.map(s => ({
             ...s.toJSON(),
             attendees: countBy[s.id] || 0,
-            accepting: s.is_open && s.date === todayStr()
+            accepting: isAccepting(s),
+            is_today: s.date === todayStr()
         })))
     },
 
@@ -240,11 +260,44 @@ module.exports = {
         const session = await db.attendance_session.findByPk(req.params.id)
         if (!session) return res.status(404).send('session not found')
         session.is_open = !session.is_open
+        session.open_until = null // switching on/off by hand ends any extra window
         await session.save()
         res.send(session)
         // Closing a service may complete a missed-services streak: run the
         // follow-up in the background (autoRun checks enabled/pending, never throws)
         if (!session.is_open) followup.autoRun('session closed')
+    },
+
+    // Accept check-ins for a few more hours (e.g. a past session), or stop early.
+    // Body: { hours: 1–24 } to open until now + hours (or add to a running
+    // window with add: true), or { hours: 0 } to stop now.
+    extendSession: async (req, res) => {
+        const session = await db.attendance_session.findByPk(req.params.id)
+        if (!session) return res.status(404).send('session not found')
+        const { value, error } = Joi.object({
+            hours: Joi.number().min(0).max(24).required(),
+            add: Joi.boolean().default(false)
+        }).validate(req.body || {})
+        if (error) return res.status(400).send('Choose between 1 and 24 hours')
+
+        const now = new Date()
+        await closeIfExpired(session, now)
+        if (value.hours === 0) {
+            const wasOpen = session.is_open
+            session.is_open = false
+            session.open_until = null
+            await session.save()
+            res.send({ ...session.toJSON(), accepting: false })
+            if (wasOpen) followup.autoRun('session closed')
+            return
+        }
+        const from = value.add && session.open_until && new Date(session.open_until) > now ? new Date(session.open_until) : now
+        const until = new Date(from.getTime() + value.hours * 60 * 60 * 1000)
+        if (until - now > 24 * 60 * 60 * 1000) return res.status(400).send('A session can be kept open for at most 24 hours from now')
+        session.is_open = true
+        session.open_until = until
+        await session.save()
+        res.send({ ...session.toJSON(), accepting: true })
     },
 
     // New QR code, e.g. if the old one was photographed and shared

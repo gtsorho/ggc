@@ -19,6 +19,11 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: true
         },
+        // Extra check-in window (e.g. reopened the day after): accepts until this time
+        open_until: {
+            type: DataTypes.DATE,
+            allowNull: true
+        },
         // Set once the missed-services follow-up has run for this session
         followup_processed: {
             type: DataTypes.BOOLEAN,
