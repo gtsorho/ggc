@@ -25,11 +25,14 @@ export const SAMPLE_MEMBER = {
   cell: 'kodesh', department: 'music', portfolio: 'Elder', location: 'Klagon'
 }
 
-export function renderTemplate(body, member) {
+// `extra` adds variables for one kind of message, e.g. { amount: '50.00' }
+export function renderTemplate(body, member, extra = {}) {
   return String(body || '')
     .replace(/\[name\]/gi, '{first_name}')
     .replace(/\{([^{}\s]*)\}/g, (match, key) => {
-      const v = BY_KEY[key.toLowerCase()]
+      const k = key.toLowerCase()
+      if (Object.prototype.hasOwnProperty.call(extra, k)) return extra[k] == null ? '' : String(extra[k])
+      const v = BY_KEY[k]
       if (!v) return match
       const value = v.value(member || {})
       return value == null || EMPTY.has(String(value).trim().toLowerCase()) ? '' : String(value)
@@ -37,9 +40,12 @@ export function renderTemplate(body, member) {
     .replace(/[ \t]{2,}/g, ' ')
 }
 
-export function unknownVariables(body) {
+export function unknownVariables(body, extraKeys = []) {
   const found = String(body || '').match(/\{[^{}\s]*\}/g) || []
-  return [...new Set(found)].filter(t => !BY_KEY[t.slice(1, -1).toLowerCase()])
+  return [...new Set(found)].filter(t => {
+    const k = t.slice(1, -1).toLowerCase()
+    return !BY_KEY[k] && !extraKeys.includes(k)
+  })
 }
 
 // SMS parts for a text: GSM 160/153, Unicode (emoji, accents) 70/67

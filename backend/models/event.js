@@ -26,6 +26,11 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: true,
             defaultValue:false
         },
+        // Set when the SMS reminder went out; cleared if the start time changes
+        reminder_sent_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
     })
     return event
 }

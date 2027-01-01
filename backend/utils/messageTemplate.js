@@ -20,11 +20,14 @@ const VARIABLES = {
 
 // Returns the text with known {variables} replaced; unknown ones are left as-is.
 // The old [name] tag is treated as {first_name}.
-function renderTemplate(body, member) {
+// `extra` adds variables for one kind of message, e.g. { amount: '50.00' }.
+function renderTemplate(body, member, extra = {}) {
     return String(body || '')
         .replace(/\[name\]/gi, '{first_name}')
         .replace(/\{([^{}\s]*)\}/g, (match, key) => {
-            const fn = VARIABLES[key.toLowerCase()]
+            const k = key.toLowerCase()
+            if (Object.prototype.hasOwnProperty.call(extra, k)) return extra[k] == null ? '' : String(extra[k])
+            const fn = VARIABLES[k]
             if (!fn) return match
             const value = fn(member || {})
             return value == null || EMPTY.has(String(value).trim().toLowerCase()) ? '' : String(value)
@@ -33,9 +36,12 @@ function renderTemplate(body, member) {
 }
 
 // {tokens} in the text that aren't known variables
-function unknownVariables(body) {
+function unknownVariables(body, extraKeys = []) {
     const found = String(body || '').match(/\{[^{}\s]*\}/g) || []
-    return [...new Set(found)].filter(t => !VARIABLES[t.slice(1, -1).toLowerCase()])
+    return [...new Set(found)].filter(t => {
+        const k = t.slice(1, -1).toLowerCase()
+        return !VARIABLES[k] && !extraKeys.includes(k)
+    })
 }
 
 module.exports = { renderTemplate, unknownVariables, VARIABLE_KEYS: Object.keys(VARIABLES) }

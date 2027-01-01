@@ -89,7 +89,17 @@ module.exports = {
         const validate = validExtOfficer(req.body) 
         if (validate.error) return res.status(400).send(validate.error.details[0].message)
 
-        let event = await db.event.update(req.body, {
+        const changes = { ...req.body }
+        delete changes.reminder_sent_at
+        // Moved to a new time: its SMS reminder should go out again
+        if (changes.start_date) {
+            const current = await db.event.findByPk(req.params.id, { attributes: ['start_date'] })
+            if (current && new Date(current.start_date).getTime() !== new Date(changes.start_date).getTime()) {
+                changes.reminder_sent_at = null
+            }
+        }
+
+        let event = await db.event.update(changes, {
             where:{id : req.params.id}
         })
 

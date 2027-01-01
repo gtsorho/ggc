@@ -19,6 +19,7 @@ const groups = require('./backend/routes/groups')
 const templates = require('./backend/routes/templates')
 const overview = require('./backend/routes/overview')
 const schedules = require('./backend/routes/schedules')
+const notificationRoutes = require('./backend/routes/notifications')
 const scheduler = require('./backend/utils/scheduler')
 const followup = require('./backend/utils/followup')
 const requireAdmin = require('./backend/middleware/requireAdmin')
@@ -53,6 +54,7 @@ app.use('/api/ledgers', requireAdmin, ledger)
 app.use('/api/records', requireAdmin, records)
 app.use('/api/dashboards', requireAdmin, dashboard)
 app.use('/api/settings', requireAdmin, settings)
+app.use('/api/notifications', requireAdmin, notificationRoutes) // automatic SMS switches
 
 // Users: login/auth are open to all; user management is admin-only (inside the router)
 app.use('/api/users', users)
@@ -90,5 +92,5 @@ app.listen(port)
 
 // Missed-services follow-up: runs on a timer once the DB is ready
 followup.start()
-scheduler.start()  // scheduled SMS, checked every minute
+scheduler.start()  // scheduled SMS, birthday wishes and event reminders, checked every minute
 console.log('listening on port:' + port)

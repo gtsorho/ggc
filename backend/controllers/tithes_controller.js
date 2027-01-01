@@ -8,7 +8,7 @@ const path = require('path');
 const lc = require('./ledger_controller')
 const mc = require('./members_controller')
 const axios = require('axios')
-const { sendSms } = require('../utils/sms')
+const notifications = require('../utils/notifications')
 
 
 module.exports = {
@@ -112,29 +112,11 @@ module.exports = {
                 },
             });
 
-            let messageOnTithe = await db.setting.findOne({
-                where: { id: 1 }
-            })
-
             let resMsg = ''
 
-            if (messageOnTithe.value === 'true' || messageOnTithe.value == true) {
-                let body = {
-                    sender: process.env.SMS_SENDER_ID,
-                    recipients: tithes.map(tithe => tithe.member.phone),
-                    message: `Hello ${tithes.map(tithe => tithe.member.name.split(' ')[0])}, \n\nYour Receipt TTE0${tithes.map(tithe => tithe.id)} of Tithe Paid: GHS${tithes.map(tithe => tithe.amount.toFixed(2))}.\nDate:${(tithes.map(tithe => new Date(tithe.date).toDateString()))} \n\n Thank you and have a Blessed Week`
-                }
-
-                // Fire-and-forget: a failed SMS shouldn't fail the tithe merge.
-                // sendSms converts numbers to the 233... format Arkesel needs.
-                sendSms(body.recipients, body.message)
-                    .then(data => console.log('Tithe SMS sent:', JSON.stringify(data)))
-                    .catch(error => console.error('Tithe SMS failed:', error.message));
-
-
-                // End send sms****************************************
-
-            }
+            // Receipts (Settings → Notifications): each payer gets their own,
+            // in the background so a failed SMS can't fail the merge
+            notifications.sendTitheReceipts(tithes)
 
             await lc.updateBalance();
             res.send('created successfully. ' + resMsg);

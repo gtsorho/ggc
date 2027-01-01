@@ -9,13 +9,12 @@
 // - Times are server local time: set TZ=Africa/Accra on the container.
 const { Op, UniqueConstraintError } = require('sequelize')
 const db = require('../models')
-const { renderTemplate } = require('./messageTemplate')
-const { sendSms, toInternational, isValidNumber } = require('./sms')
+const { sendToMembers } = require('./bulkSms')
 const followup = require('./followup')
+const notifications = require('./notifications')
 
 const MINUTE = 60 * 1000
 const CATCH_UP = 3 * 60 * MINUTE
-const BATCH = 100 // numbers per SMS request when everyone gets the same text
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const pad = n => String(n).padStart(2, '0')
@@ -155,37 +154,12 @@ async function processRun(s, run) {
         if (!body) throw new Error('The schedule has no message (its template may have been deleted).')
 
         const members = await resolveRecipients(s)
-        counts.recipients = members.length
-
-        // Group valid numbers by their personalised text; one number gets one SMS per run
-        const groups = new Map()
-        const seen = new Set()
-        for (const m of members) {
-            const intl = toInternational(m.phone)
-            if (!m.phone || !isValidNumber(intl)) {
-                counts.skipped++
-                errors.add(m.phone ? `Invalid phone for ${m.name}` : `No phone for ${m.name}`)
-                continue
-            }
-            if (seen.has(intl)) { counts.skipped++; continue }
-            seen.add(intl)
-            const text = renderTemplate(body, m)
-            if (!groups.has(text)) groups.set(text, [])
-            groups.get(text).push(m.phone)
-        }
-
-        for (const [text, phones] of groups) {
-            for (let i = 0; i < phones.length; i += BATCH) {
-                const chunk = phones.slice(i, i + BATCH)
-                try {
-                    await sendSms(chunk, text)
-                    counts.sent += chunk.length
-                } catch (error) {
-                    counts.failed += chunk.length
-                    errors.add(String((error && error.message) || error))
-                }
-            }
-        }
+        const result = await sendToMembers(members.map(member => ({ member })), body)
+        counts.recipients = result.recipients
+        counts.sent = result.sent
+        counts.failed = result.failed
+        counts.skipped = result.skipped
+        if (result.error) errors.add(result.error)
         run.status = counts.sent === 0 && counts.failed > 0 ? 'failed' : 'done'
     } catch (error) {
         run.status = 'failed'
@@ -218,6 +192,8 @@ async function tick() {
     ticking = true
     try {
         const now = new Date()
+        // Birthday wishes and event reminders share this timer
+        await notifications.tick(now)
         const schedules = await db.scheduled_message.findAll({ where: { enabled: true } })
         for (const s of schedules) {
             const at = dueOccurrence(s, now)

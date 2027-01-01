@@ -123,42 +123,14 @@
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                        <button class="accordion-button collapsed "  type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                            Default Settings
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNotifications" aria-expanded="false" aria-controls="collapseNotifications">
+                            <i class="bi bi-bell me-2"></i> Notifications
                         </button>
                         </h2>
-                        <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+                        <div id="collapseNotifications" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
                             <div class="accordion-body">
-                                <div class="d-flex justify-content-end mb-3"><button class="btn btn-sm btn-primary px-4" :disabled="savingSettings" @click="updateSettings"><i class="bi bi-check2 me-1"></i>Save settings</button></div>
-                                <div v-for="(setting, i) in settings" :key="i">
-                                    <div class="row mb-3" v-if="setting.datatype == 'string' || setting.datatype == 'number'">
-                                        <label for="inputName4" class="col-sm-2 col-form-label">{{setting.tag}}</label>
-                                        <div class="col-sm-10">
-                                            <input type="text" v-model="settings[i].value" class="form-control form-control-sm" id="inputName5" placeholder="value">
-                                        </div>
-                                    </div>
-                                    <fieldset  class="row mb-3 " v-else>
-                                        <legend class="col-form-label text-capitalize col-sm-4 pt-0">{{setting.tag}}</legend>
-                                        <div class="col-sm-8">
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" v-model="settings[i].value" type="checkbox" role="switch" id="flexSwitchCheckDefault">
-                                            </div>
-                                        </div>
-                                    </fieldset >
-                                </div>
+                                <NotificationSettings />
                             </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" disabled type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
-                            Expense
-                        </button>
-                        </h2>
-                        <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
-                        <div class="accordion-body">
-                            <strong>This is the third item's accordion body.</strong> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions. You can modify any of this with custom CSS or overriding our default variables. It's also worth noting that just about any HTML can go within the <code>.accordion-body</code>, though the transition does limit overflow.
-                        </div>
                         </div>
                     </div>
                     </div>
@@ -169,10 +141,12 @@
 <script>
 import axios from 'axios'
 import Messaging from '../components/messaging.vue'
+import NotificationSettings from '../components/notificationSettings.vue'
 
 export default {
     components: {
-        Messaging
+        Messaging,
+        NotificationSettings
     },
       props: {
     navData:Object
@@ -199,7 +173,6 @@ export default {
         if(this.token){
             this.getLedgerHeads()
             this.getUsers()
-            this.getSettings()
         }
     },
     methods:{
