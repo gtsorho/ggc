@@ -17,6 +17,8 @@ const group = require('./group')
 const message_template = require('./message_template')
 const followup_config = require('./followup_config')
 const absence_alert = require('./absence_alert')
+const scheduled_message = require('./scheduled_message')
+const scheduled_message_run = require('./scheduled_message_run')
 
 
 
@@ -58,6 +60,8 @@ db.group = group(sequelize, DataTypes)
 db.message_template = message_template(sequelize, DataTypes)
 db.followup_config = followup_config(sequelize, DataTypes)
 db.absence_alert = absence_alert(sequelize, DataTypes)
+db.scheduled_message = scheduled_message(sequelize, DataTypes)
+db.scheduled_message_run = scheduled_message_run(sequelize, DataTypes)
 
 
 
@@ -99,6 +103,12 @@ db.member.hasMany(db.absence_alert, { onDelete: 'CASCADE' })
 db.absence_alert.belongsTo(db.member)
 db.attendance_session.hasMany(db.absence_alert, { onDelete: 'CASCADE' })
 db.absence_alert.belongsTo(db.attendance_session)
+
+// Scheduled SMS: optional linked template, and a history of runs
+db.message_template.hasMany(db.scheduled_message, { onDelete: 'SET NULL' })
+db.scheduled_message.belongsTo(db.message_template)
+db.scheduled_message.hasMany(db.scheduled_message_run, { onDelete: 'CASCADE' })
+db.scheduled_message_run.belongsTo(db.scheduled_message)
 
 
 // Create the initial admin user from .env if it doesn't exist yet

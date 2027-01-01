@@ -183,6 +183,7 @@ export default {
           membermap: 'Member Map',
           groups: 'Departments, Ministries & Cells',
           templates: 'Message Templates',
+          schedules: 'Scheduled Messages',
           settings: 'Settings'
         }
         return titles[this.activeRoute] || 'GGC'
@@ -314,6 +315,7 @@ export default {
             this.searchByRange = true
             this.searchByText = false
             break;
+          case 'schedules':
           case 'overview':
               this.searchByDate = false
               this.searchByText = false

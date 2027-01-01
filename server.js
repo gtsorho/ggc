@@ -18,6 +18,8 @@ const attendance = require('./backend/routes/attendance')
 const groups = require('./backend/routes/groups')
 const templates = require('./backend/routes/templates')
 const overview = require('./backend/routes/overview')
+const schedules = require('./backend/routes/schedules')
+const scheduler = require('./backend/utils/scheduler')
 const followup = require('./backend/utils/followup')
 const requireAdmin = require('./backend/middleware/requireAdmin')
 
@@ -61,6 +63,7 @@ app.use('/api/events', events)
 app.use('/api/attendance', attendance)
 app.use('/api/groups', groups)        // departments, ministries, cells
 app.use('/api/templates', templates)  // SMS message templates
+app.use('/api/schedules', schedules)  // scheduled SMS
 app.use('/api/overview', overview)    // people dashboard (no finance)
 
 
@@ -87,4 +90,5 @@ app.listen(port)
 
 // Missed-services follow-up: runs on a timer once the DB is ready
 followup.start()
+scheduler.start()  // scheduled SMS, checked every minute
 console.log('listening on port:' + port)

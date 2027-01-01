@@ -62,6 +62,11 @@ module.exports = {
         const template = await findOr404(req.params.id)
         const inUse = await db.followup_config.count({ where: { messageTemplateId: template.id } })
         if (inUse) throw fail(409, 'This template is used by the missed-services follow-up. Choose a different template there first.')
+        const schedules = await db.scheduled_message.findAll({ where: { messageTemplateId: template.id }, attributes: ['title'] })
+        if (schedules.length) {
+            const names = schedules.map(s => `"${s.title}"`).join(', ')
+            throw fail(409, `This template is used by scheduled message${schedules.length > 1 ? 's' : ''} ${names}. Change ${schedules.length > 1 ? 'them' : 'it'} first.`)
+        }
         await template.destroy()
         res.send({ id: template.id })
     },
