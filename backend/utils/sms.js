@@ -32,6 +32,49 @@ function callbackUrl() {
     return base ? `${base}/api/sms/callback/${callbackToken()}` : null
 }
 
+// Arkesel status codes -> what went wrong and what to do.
+// V2 answers with HTTP status codes; V1 codes are kept in case a V1-style code appears.
+const V2_ERRORS = {
+    401: 'Authentication failed: check ARKESEL_API_KEY',
+    402: 'Insufficient SMS balance: top up the Arkesel account',
+    403: 'Inactive gateway: the Arkesel account or sender route is not active, contact Arkesel',
+    422: 'Rejected by Arkesel (validation error)',
+    500: 'Arkesel internal error: try again later'
+}
+const V1_ERRORS = {
+    100: 'Bad gateway request',
+    101: 'Wrong action',
+    102: 'Authentication failed: check ARKESEL_API_KEY',
+    103: 'Invalid phone number',
+    104: 'Phone coverage not active for this number',
+    105: 'Insufficient SMS balance: top up the Arkesel account',
+    106: 'Invalid sender ID: check SMS_SENDER_ID is approved on Arkesel',
+    109: 'Invalid schedule time',
+    111: 'Message contains a spam word and is waiting for Arkesel approval'
+}
+
+// Arkesel's own wording, including the first field error of a 422
+function providerDetail(body) {
+    if (!body || typeof body !== 'object') return typeof body === 'string' ? body.slice(0, 200) : ''
+    let detail = body.message || body.error || ''
+    const errors = body.errors || body.data
+    if (errors && typeof errors === 'object' && !Array.isArray(errors)) {
+        const first = Object.values(errors)[0]
+        const text = Array.isArray(first) ? first[0] : first
+        if (typeof text === 'string' && !detail.includes(text)) detail = detail ? `${detail}: ${text}` : text
+    }
+    return String(detail)
+}
+
+function describeFailure(httpStatus, body) {
+    const code = body && typeof body === 'object' ? Number(body.code) : NaN
+    const known = V2_ERRORS[httpStatus] || (V1_ERRORS[code] || null)
+    const detail = providerDetail(body)
+    // Arkesel's wording only adds something for validation errors (which field was wrong)
+    if (known && detail && httpStatus === 422) return `${known}: ${detail.replace(/^The given data was invalid\.?:?\s*/i, '') || detail}`
+    return known || detail || null
+}
+
 // Sends one SMS to one or more numbers. Throws an Error whose message is
 // Arkesel's own explanation (bad key, no balance, unapproved sender ID, ...).
 async function sendSms(recipients, message) {
@@ -65,16 +108,18 @@ async function sendSms(recipients, message) {
         })
         // Arkesel can answer 200 with status "error"
         if (data && data.status && String(data.status).toLowerCase() !== 'success') {
-            throw Object.assign(new Error(`SMS provider: ${data.message || data.status}`), { status: 502, expose: true })
+            const reason = describeFailure(null, data) || data.status
+            throw Object.assign(new Error(`SMS provider: ${reason}`), { status: 502, expose: true })
         }
         return data
     } catch (error) {
         if (error.expose) throw error
         const body = error.response && error.response.data
-        const reason = (body && (body.message || body.error)) || error.message
+        const httpStatus = error.response ? error.response.status : null
+        const reason = describeFailure(httpStatus, body) || (error.code === 'ECONNABORTED' ? 'Arkesel did not answer in time: try again' : error.message)
         console.error('Arkesel SMS failed:', error.response ? error.response.status : '', body || error.message)
         throw Object.assign(new Error(`SMS provider: ${reason}`), { status: 502, expose: true })
     }
 }
 
-module.exports = { sendSms, toInternational, isValidNumber, callbackToken, callbackUrl }
+module.exports = { sendSms, toInternational, isValidNumber, callbackToken, callbackUrl, describeFailure }
