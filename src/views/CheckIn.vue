@@ -90,7 +90,7 @@
           <p v-if="message" class="text-danger small">{{ message }}</p>
           <div v-if="notFound" class="alert alert-warning small">
             We couldn't find that number.
-            <a href="#" @click.prevent="goTo('register')">Register as a new member</a> instead?
+            <a href="#" @click.prevent="goTo('register')">Register as someone new</a> instead?
           </div>
 
           <button v-if="!options.length" class="btn btn-primary w-100" type="submit" :disabled="busy || !phone || !!lookupPhoneError">
@@ -104,15 +104,24 @@
         <button class="btn btn-link px-0 mb-2 text-decoration-none" @click="goTo('choice')">
           <i class="bi bi-arrow-left"></i> Back
         </button>
-        <h1 class="h4 mb-1">New member</h1>
+        <h1 class="h4 mb-1">Welcome! First time here?</h1>
         <p class="text-secondary mb-3">
-          Fill in your details to join the church family and check in.
+          Fill in your details so we can welcome you and check you in.
           Fields marked <span class="text-danger fw-bold">*</span> are required.
         </p>
         <form class="row g-3" @submit.prevent="register()">
           <div class="col-12">
             <p class="form-section-title mb-0"><i class="bi bi-person-vcard"></i> Important</p>
           </div>
+                <div class="col-12">
+                    <span class="form-label d-block">I am joining as <span class="text-danger">*</span></span>
+                    <div class="btn-group w-100" role="group" aria-label="Member or visitor">
+                        <input type="radio" class="btn-check" id="ciTypeMember" value="member" v-model="member.member_type">
+                        <label class="btn btn-outline-primary" for="ciTypeMember"><i class="bi bi-person-check me-1"></i> Member</label>
+                        <input type="radio" class="btn-check" id="ciTypeVisitor" value="visitor" v-model="member.member_type">
+                        <label class="btn btn-outline-primary" for="ciTypeVisitor"><i class="bi bi-person-walking me-1"></i> Visitor</label>
+                    </div>
+                </div>
           <div class="col-12">
             <label for="name" class="form-label">Full name <span class="text-danger">*</span></label>
             <input id="name" v-model="member.name" type="text" class="form-control" autocomplete="name" required>
@@ -240,6 +249,7 @@ export default {
       statuses: ['single', 'married', 'child'],
       groups: { department: [], ministry: [], cell: [] },
       member: {
+        member_type: 'visitor',
         name: '',
         phone: '',
         phone_two: '',

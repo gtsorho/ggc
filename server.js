@@ -20,6 +20,7 @@ const templates = require('./backend/routes/templates')
 const overview = require('./backend/routes/overview')
 const schedules = require('./backend/routes/schedules')
 const notificationRoutes = require('./backend/routes/notifications')
+const smsRoutes = require('./backend/routes/sms')
 const scheduler = require('./backend/utils/scheduler')
 const followup = require('./backend/utils/followup')
 const requireAdmin = require('./backend/middleware/requireAdmin')
@@ -66,6 +67,7 @@ app.use('/api/attendance', attendance)
 app.use('/api/groups', groups)        // departments, ministries, cells
 app.use('/api/templates', templates)  // SMS message templates
 app.use('/api/schedules', schedules)  // scheduled SMS
+app.use('/api/sms', smsRoutes)        // sending to members + delivery history
 app.use('/api/overview', overview)    // people dashboard (no finance)
 
 

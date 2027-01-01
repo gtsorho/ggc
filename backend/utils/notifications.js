@@ -6,7 +6,7 @@
 // Each send is claimed in the database first, so it can't go out twice.
 const { Op } = require('sequelize')
 const db = require('../models')
-const { sendToMembers } = require('./bulkSms')
+const { sendToMembers, createBatch } = require('./bulkSms')
 
 const pad = n => String(n).padStart(2, '0')
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -57,7 +57,8 @@ async function sendTitheReceipts(tithes) {
                 receipt_no: `TTE0${t.id}`
             }
         }))
-        const result = await sendToMembers(items, settings.tithe_template || '')
+        const batch = await createBatch('tithe', `Tithe receipts (${tithes.length} tithe${tithes.length === 1 ? '' : 's'})`)
+        const result = await sendToMembers(items, settings.tithe_template || '', { batch })
         result.skipped += tithes.length - items.length
         result.recipients = tithes.length
         await log('tithe', `${tithes.length} tithe${tithes.length === 1 ? '' : 's'} merged`, result)
@@ -76,6 +77,19 @@ function birthdaysOn(members, day) {
         const d = new Date(m.dob)
         return m.dob && !isNaN(d) && d.getUTCMonth() === day.getMonth() && d.getUTCDate() === day.getDate()
     })
+}
+
+// Birthdays today and over the next `days` days, soonest first
+async function upcomingBirthdays(now = new Date(), days = 7) {
+    const members = await db.member.findAll({ where: { dob: { [Op.ne]: null } }, attributes: MEMBER_ATTRS, order: [['name', 'ASC']] })
+    const list = []
+    for (let i = 0; i <= days; i++) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+        for (const m of birthdaysOn(members, day)) {
+            list.push({ id: m.id, name: m.name, date: localDate(day), in_days: i, age: ageOn(m.dob, day) })
+        }
+    }
+    return list
 }
 
 async function todaysBirthdays(now = new Date()) {
@@ -107,7 +121,8 @@ async function birthdayTick(settings, now) {
     if (!claimed) return
     const members = await todaysBirthdays(now)
     if (!members.length) return
-    const result = await sendToMembers(members.map(m => ({ member: m, extra: { age: ageOn(m.dob, now) } })), settings.birthday_template || '')
+    const batch = await createBatch('birthday', `Birthdays on ${today}`)
+    const result = await sendToMembers(members.map(m => ({ member: m, extra: { age: ageOn(m.dob, now) } })), settings.birthday_template || '', { batch })
     await log('birthday', `Birthdays on ${today}`, result)
 }
 
@@ -134,7 +149,8 @@ async function eventTick(settings, now) {
         if (!claimed) continue
         members = members || await db.member.findAll({ attributes: MEMBER_ATTRS, order: [['name', 'ASC']] })
         const extra = { event: event.subject || 'our event', date: fmtDate(event.start_date), time: fmtTime(event.start_date) }
-        const result = await sendToMembers(members.map(m => ({ member: m, extra })), settings.event_template || '')
+        const batch = await createBatch('event', `Reminder: ${event.subject || 'event'}`)
+        const result = await sendToMembers(members.map(m => ({ member: m, extra })), settings.event_template || '', { batch })
         await log('event', event.subject || `Event ${event.id}`, result)
     }
 }
@@ -159,6 +175,6 @@ async function tick(now = new Date()) {
 }
 
 module.exports = {
-    EXTRA_VARIABLES, getSettings, sendTitheReceipts, todaysBirthdays, birthdayTimeToday,
+    EXTRA_VARIABLES, getSettings, sendTitheReceipts, todaysBirthdays, upcomingBirthdays, birthdayTimeToday,
     dueEventsWhere, tick, localDate
 }

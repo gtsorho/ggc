@@ -44,6 +44,12 @@ module.exports = (sequelize, DataTypes) => {
             allowNull:false,
             defaultValue:'N/A'
         },
+        // Visitors are people who attend but haven't joined yet
+        member_type: {
+            type: DataTypes.ENUM('member', 'visitor'),
+            allowNull: false,
+            defaultValue: 'member',
+        },
         // Optional extra details
         emergency_contact_name: {
             type: DataTypes.STRING(100),

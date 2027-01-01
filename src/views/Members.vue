@@ -6,7 +6,7 @@
                     <i class="bi" :class="['bi-person-plus', 'bi-people', 'bi-chat-dots'][index]"></i> {{ item }}
                 </button>
             </div>
-            <span class="chip chip-info" v-if="activeIndex !== 0"><i class="bi bi-check2-square"></i> {{selectedItems.length}} selected · {{members.length}} members</span>
+            <span class="chip chip-info" v-if="activeIndex !== 0"><i class="bi bi-check2-square"></i> {{selectedItems.length}} selected · {{ counts.members }} members · {{ counts.visitors }} visitors</span>
         </div>
         <div class="row">
             <div class="col">
@@ -49,13 +49,20 @@
                                 <option v-for="(value, i) in ministries" :key="i" :value="value">{{value}}</option>
                             </select>
                         </div>
-                        <div class="col-md-6 col-6 my-2">
+                        <div class="col-md-4 my-2">
+                            <label for="mType" class="form-label">Type</label>
+                            <select v-model="member.member_type" class="form-select form-select-sm" id="mType">
+                                <option value="member">Member</option>
+                                <option value="visitor">Visitor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 col-6 my-2">
                             <label for="mDept" class="form-label">Department</label>
                             <select v-model="member.department" class="form-select form-select-sm" id="mDept">
                                 <option v-for="(value, i) in departments" :key="i" :value="value">{{value}}</option>
                             </select>
                         </div>
-                        <div class="col-md-6 col-6 my-2">
+                        <div class="col-md-4 col-6 my-2">
                             <label for="mCell" class="form-label">Cell</label>
                             <select v-model="member.cell" class="form-select form-select-sm" id="mCell">
                                 <option v-for="(value, i) in cells" :key="i" :value="value">{{value}}</option>
@@ -111,6 +118,57 @@
                     </div>
                 </div>
                 <div  v-if="activeIndex == 1">
+                    <div class="cardBg filter-bar mb-2">
+                        <div class="filter-search">
+                            <i class="bi bi-search"></i>
+                            <input v-model.trim="filters.q" type="search" class="form-control form-control-sm" placeholder="Search name, phone, location, profession, portfolio…" aria-label="Search members">
+                        </div>
+                        <div class="filter-selects">
+                            <select v-model="filters.type" class="form-select form-select-sm" aria-label="Type">
+                                <option value="">Members &amp; visitors</option>
+                                <option value="member">Members only</option>
+                                <option value="visitor">Visitors only</option>
+                            </select>
+                            <select v-model="filters.ministry" class="form-select form-select-sm" aria-label="Ministry">
+                                <option value="">All ministries</option>
+                                <option v-for="g in filterOptions.ministry" :key="g" :value="g">{{ g }}</option>
+                            </select>
+                            <select v-model="filters.cell" class="form-select form-select-sm" aria-label="Cell">
+                                <option value="">All cells</option>
+                                <option v-for="g in filterOptions.cell" :key="g" :value="g">{{ g }}</option>
+                            </select>
+                            <select v-model="filters.department" class="form-select form-select-sm" aria-label="Department">
+                                <option value="">All departments</option>
+                                <option v-for="g in filterOptions.department" :key="g" :value="g">{{ g }}</option>
+                            </select>
+                            <select v-model="filters.status" class="form-select form-select-sm" aria-label="Marital status">
+                                <option value="">Any marital status</option>
+                                <option v-for="st in statuses" :key="st" :value="st">{{ st }}</option>
+                            </select>
+                            <select v-model="filters.birthMonth" class="form-select form-select-sm" aria-label="Birthday month">
+                                <option value="">Any birthday month</option>
+                                <option v-for="(m, i) in monthNames" :key="m" :value="String(i)">Born in {{ m }}</option>
+                            </select>
+                            <select v-model="filters.joined" class="form-select form-select-sm" aria-label="Joined">
+                                <option value="">Joined any time</option>
+                                <option value="30">Joined in the last 30 days</option>
+                                <option value="90">Joined in the last 3 months</option>
+                                <option value="365">Joined in the last year</option>
+                            </select>
+                            <select v-model="filters.missing" class="form-select form-select-sm" aria-label="Missing details">
+                                <option value="">All details</option>
+                                <option value="portfolio">Has a portfolio</option>
+                                <option value="no_emergency">No emergency contact</option>
+                                <option value="no_pin">Not on the map</option>
+                            </select>
+                        </div>
+                        <div class="filter-foot">
+                            <span class="small text-secondary">
+                                Showing <strong>{{ filteredMembers.length }}</strong> of {{ members.length }}
+                            </span>
+                            <button v-if="filtersActive" type="button" class="btn btn-link btn-sm p-0" @click="clearFilters">Clear filters</button>
+                        </div>
+                    </div>
                     <div class="table-responsive cardBg"  style="max-height:70vh">
                                                     <table class="w-100">
                             <thead class="sticky-top top-0">
@@ -120,6 +178,7 @@
                                     </th>
                                     <th scope="col">#</th>
                                     <th scope="col">Name</th>
+                                    <th scope="col">Type</th>
                                     <th scope="col">DOB</th>
                                     <th scope="col">Status</th>
                                     <th scope="col">Phone 01</th>
@@ -139,7 +198,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(member, i) in members" :key="i" class="member-row" @click="onRowClick($event, member)">
+                            <tr v-for="(member, i) in filteredMembers" :key="member.id || i" class="member-row" @click="onRowClick($event, member)">
                                 <td>
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" v-model="selectedItems" :value="member"  id="flexCheckDefault">
@@ -147,6 +206,7 @@
                                 </td>
                                 <td>{{i +1}}</td>
                                 <td><a href="#" class="member-link" @click.prevent.stop="preview = member">{{member.name}}</a></td>
+                                <td><span class="chip" :class="member.member_type === 'visitor' ? 'chip-warning' : 'chip-success'">{{ member.member_type === 'visitor' ? 'Visitor' : 'Member' }}</span></td>
                                 <td>{{toDateString(member.dob)}}</td>
                                 <td>{{member.status}}</td>
                                 <td>{{member.phone}}</td>
@@ -164,6 +224,11 @@
                                     <button class="btn btn-outline-secondary btn-sm m-1" title="View" @click="preview = member"><i class="bi bi-eye"></i></button>
                                     <button class="btn-outline-warning btn btn-sm m-1" title="Edit" @click="assignMember(member)"><i class="bi bi-pencil-square"></i></button>
                                     <button class="btn btn-outline-danger btn-sm m-1" @click="deleteMember(member.id)" ><i class="bi bi-trash3"></i></button>
+                                </td>
+                            </tr>
+                            <tr v-if="!filteredMembers.length">
+                                <td colspan="17" class="text-center text-secondary py-4">
+                                    {{ members.length ? 'No one matches these filters.' : 'No members yet.' }}
                                 </td>
                             </tr>
                         </tbody>
@@ -184,6 +249,7 @@
                     <div class="min-w-0 flex-grow-1">
                         <h2 class="mpv-name">{{ preview.name }}</h2>
                         <span v-if="preview.portfolio" class="mpv-portfolio">{{ preview.portfolio }}</span>
+                        <span class="chip ms-1" :class="preview.member_type === 'visitor' ? 'chip-warning' : 'chip-success'">{{ preview.member_type === 'visitor' ? 'Visitor' : 'Member' }}</span>
                         <div class="mpv-tags">
                             <span class="chip chip-info text-capitalize">{{ preview.ministry }}</span>
                             <span v-if="hasValue(preview.department)" class="chip text-capitalize">{{ preview.department }}</span>
@@ -224,7 +290,24 @@
                     <span v-else class="text-secondary">Not added</span>
                 </div>
 
+                <div class="mpv-messages">
+                    <p class="form-section-title mb-1"><i class="bi bi-envelope"></i> Recent messages</p>
+                    <div v-if="previewMessages === null" class="small text-secondary">Loading…</div>
+                    <div v-else-if="!previewMessages.length" class="small text-secondary">No messages sent yet.</div>
+                    <ul v-else class="mpv-msg-list">
+                        <li v-for="msg in previewMessages.slice(0, 5)" :key="msg.id">
+                            <span class="chip" :class="msgChip[msg.status]">{{ msgLabel[msg.status] }}</span>
+                            <span class="small text-truncate flex-grow-1" :title="msg.text">{{ msg.text }}</span>
+                            <router-link v-if="msg.sms_batch" :to="{ name: 'messages', query: { batch: msg.sms_batch.id } }" class="small text-nowrap">{{ shortDate(msg.createdAt) }}</router-link>
+                        </li>
+                    </ul>
+                </div>
+
                 <div class="mpv-actions">
+                    <button v-if="preview.member_type === 'visitor'" type="button" class="btn btn-sm btn-success me-auto" :disabled="changingType" @click="setType(preview, 'member')">
+                        <i class="bi bi-person-check me-1"></i> Make member
+                    </button>
+                    <button v-else type="button" class="btn btn-sm btn-link text-secondary me-auto px-0" :disabled="changingType" @click="setType(preview, 'visitor')">Mark as visitor</button>
                     <a :href="`tel:${telOf(preview.phone)}`" class="btn btn-sm btn-outline-primary"><i class="bi bi-telephone-outbound me-1"></i> Call</a>
                     <button type="button" class="btn btn-sm btn-primary" @click="assignMember(preview); preview = null"><i class="bi bi-pencil-square me-1"></i> Edit</button>
                 </div>
@@ -259,6 +342,12 @@ export default {
             phoneChecked:false,
             showExtras:false,
             preview:null,   // member shown in the preview card
+            changingType:false,
+            previewMessages:null,
+            msgLabel:{ pending:'Sending', sent:'Sent', delivered:'Delivered', failed:'Failed', skipped:'Skipped' },
+            msgChip:{ pending:'', sent:'chip-info', delivered:'chip-success', failed:'chip-danger', skipped:'chip-warning' },
+            filters:{ q:'', type:'', ministry:'', cell:'', department:'', status:'', birthMonth:'', joined:'', missing:'' },
+            monthNames:['January','February','March','April','May','June','July','August','September','October','November','December'],
             member:this.emptyMember(),
             token:null
         }
@@ -284,6 +373,50 @@ export default {
                 .filter(k => m[k] != null && String(m[k]).trim() !== '').length
             return filled + (m.date_joined && m.date_joined !== this.todayStr() ? 1 : 0)
         },
+        counts() {
+            const visitors = this.members.filter(m => m.member_type === 'visitor').length
+            return { visitors, members: this.members.length - visitors }
+        },
+        // Values present in the loaded list, for the filter dropdowns
+        filterOptions() {
+            const values = field => [...new Set(this.members.map(m => m[field]).filter(v => v && String(v).toUpperCase() !== 'N/A'))]
+                .sort((a, b) => String(a).localeCompare(String(b)))
+            return { ministry: values('ministry'), cell: values('cell'), department: values('department') }
+        },
+        filtersActive() {
+            return Object.values(this.filters).some(v => v !== '')
+        },
+        filteredMembers() {
+            const f = this.filters
+            const q = f.q.toLowerCase()
+            const qDigits = q.replace(/\D/g, '')
+            const since = f.joined ? Date.now() - Number(f.joined) * 86400000 : null
+            return this.members.filter(m => {
+                if (f.type && (m.member_type || 'member') !== f.type) return false
+                if (f.ministry && m.ministry !== f.ministry) return false
+                if (f.cell && m.cell !== f.cell) return false
+                if (f.department && m.department !== f.department) return false
+                if (f.status && m.status !== f.status) return false
+                if (f.birthMonth !== '') {
+                    const d = m.dob ? new Date(m.dob) : null
+                    if (!d || isNaN(d) || d.getUTCMonth() !== Number(f.birthMonth)) return false
+                }
+                if (since) {
+                    const j = m.date_joined ? new Date(m.date_joined) : null
+                    if (!j || j.getTime() < since) return false
+                }
+                if (f.missing === 'portfolio' && !m.portfolio) return false
+                if (f.missing === 'no_emergency' && (m.emergency_contact_name || m.emergency_contact_phone)) return false
+                if (f.missing === 'no_pin' && m.latitude != null) return false
+                if (q) {
+                    const text = [m.name, m.location, m.profession, m.portfolio, m.ministry, m.cell, m.department, m.emergency_contact_name]
+                        .filter(Boolean).join(' ').toLowerCase()
+                    const phones = [m.phone, m.phone_two].filter(Boolean).join(' ').replace(/\D/g, '')
+                    if (!text.includes(q) && !(qDigits.length >= 3 && phones.includes(qDigits))) return false
+                }
+                return true
+            })
+        },
         // Portfolios already in use, offered as suggestions
         portfolios() {
             return [...new Set(this.members.map(m => m.portfolio).filter(Boolean))].sort()
@@ -306,7 +439,7 @@ export default {
         },
         selectAllItems() {
             if (this.selectAll) {
-                this.selectedItems = this.members.map(member => member);
+                this.selectedItems = this.filteredMembers.map(member => member);
             } else {
                 this.selectedItems = [];
             }
@@ -347,6 +480,7 @@ export default {
                 ministry:this.defaultMinistry(),
                 department:'N/A',
                 cell:'N/A',
+                member_type:'member',
                 portfolio:null,
                 date_joined:this.todayStr(),
                 emergency_contact_name:null,
@@ -439,6 +573,34 @@ export default {
                 console.log(error)
             })
         },
+        shortDate(d){
+            return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+        },
+        async loadPreviewMessages(m){
+            this.previewMessages = null
+            try {
+                const { data } = await axios.get(`/api/sms/member/${m.id}`, { headers:{'Authorization': `Bearer ${this.token}`}})
+                if (this.preview && this.preview.id === m.id) this.previewMessages = data
+            } catch (e) {
+                this.previewMessages = []
+            }
+        },
+        clearFilters(){
+            this.filters = { q:'', type:'', ministry:'', cell:'', department:'', status:'', birthMonth:'', joined:'', missing:'' }
+        },
+        async setType(m, type){
+            if (type === 'visitor' && !confirm(`Mark ${m.name} as a visitor?`)) return
+            this.changingType = true
+            try {
+                const { data } = await axios.post(`/api/members/type/${m.id}`, { member_type: type }, { headers:{'Authorization': `Bearer ${this.token}`}})
+                Object.assign(m, data)
+                this.$toast.success(type === 'member' ? `${m.name} is now a member` : `${m.name} marked as a visitor`)
+            } catch (error) {
+                this.$toast.error(error)
+            } finally {
+                this.changingType = false
+            }
+        },
         // Clicking a row opens the preview (but not clicks on its checkbox, buttons or links)
         onRowClick(e, member){
             if (e.target.closest('input, button, a, label')) return
@@ -484,6 +646,9 @@ export default {
       },
     },
     watch:{
+        preview(m){
+            if (m) this.loadPreviewMessages(m)
+        },
         navData(newData, oldData){
         if(newData || newData != null){
             this.members = newData
@@ -497,6 +662,13 @@ export default {
 <style scoped>
 .min-w-0 { min-width: 0; }
 .member-row { cursor: pointer; }
+.filter-bar { padding: .75rem; display: grid; gap: .55rem; }
+.filter-search { position: relative; }
+.filter-search .bi { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: var(--ggc-text-3); font-size: .85rem; }
+.filter-search input { padding-left: 2rem; }
+.filter-selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: .45rem; }
+.filter-selects .form-select { text-transform: capitalize; }
+.filter-foot { display: flex; align-items: center; gap: .75rem; }
 .member-link { font-weight: 600; text-decoration: none; color: inherit; }
 .member-link:hover { color: #2563eb; text-decoration: underline; }
 
@@ -530,6 +702,10 @@ export default {
     margin-top: 1rem; padding: .7rem .85rem; border-radius: 10px;
     background: #fdf2f2; border: 1px solid #f7d4d4; font-size: .88rem;
 }
+.mpv-messages { margin-top: 1rem; }
+.mpv-msg-list { list-style: none; padding: 0; margin: 0; }
+.mpv-msg-list li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid var(--ggc-border); min-width: 0; }
+.mpv-msg-list li:last-child { border-bottom: 0; }
 .mpv-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
 @media (max-width: 575px) {
     .mpv-backdrop { align-items: flex-end; padding: 0; }

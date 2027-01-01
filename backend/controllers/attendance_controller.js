@@ -108,7 +108,8 @@ const memberSchema = Joi.object({
     emergency_contact_name: Joi.string().trim().max(100).allow(null, ''),
     emergency_contact_phone: joiPhone().allow(null, '').label('Emergency contact phone'),
     latitude: Joi.number().min(-90).max(90).allow(null),
-    longitude: Joi.number().min(-180).max(180).allow(null)
+    longitude: Joi.number().min(-180).max(180).allow(null),
+    member_type: Joi.string().valid('member', 'visitor').default('visitor')
 })
 
 // ---------- public (no login) ----------
@@ -202,7 +203,9 @@ module.exports = {
                 profession: value.profession,
                 emergency_contact_name: value.emergency_contact_name || null,
                 emergency_contact_phone: value.emergency_contact_phone || null,
-                date_joined: followup.localDate(new Date())
+                date_joined: followup.localDate(new Date()),
+                // The person picks member or visitor on the form (visitor if not given)
+                member_type: value.member_type || 'visitor'
             })
             const deviceToken = await issueDevice(req, res, member.id)
             await recordAttendance(member.id, session.id, 'new_member')

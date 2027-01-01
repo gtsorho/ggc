@@ -1,4 +1,5 @@
 const axios = require('axios')
+const crypto = require('crypto')
 
 const ARKESEL_URL = 'https://sms.arkesel.com/api/v2/sms/send'
 
@@ -16,6 +17,19 @@ function toInternational(phone) {
 function isValidNumber(intl) {
     if (intl.startsWith('233')) return /^233\d{9}$/.test(intl)
     return /^\d{11,15}$/.test(intl)
+}
+
+// Secret part of the delivery-report URL, so only Arkesel (who gets the URL
+// with each message) can post reports. SMS_CALLBACK_TOKEN, or derived from JWT_SECRET.
+function callbackToken() {
+    if (process.env.SMS_CALLBACK_TOKEN) return process.env.SMS_CALLBACK_TOKEN
+    return crypto.createHash('sha256').update(`${process.env.JWT_SECRET || ''}:sms-callback`).digest('hex').slice(0, 32)
+}
+
+// Where Arkesel sends delivery reports; needs PUBLIC_URL (the site's address)
+function callbackUrl() {
+    const base = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '')
+    return base ? `${base}/api/sms/callback/${callbackToken()}` : null
 }
 
 // Sends one SMS to one or more numbers. Throws an Error whose message is
@@ -42,11 +56,10 @@ async function sendSms(recipients, message) {
     }
 
     try {
-        const { data } = await axios.post(ARKESEL_URL, {
-            sender: process.env.SMS_SENDER_ID,
-            recipients: numbers,
-            message
-        }, {
+        const payload = { sender: process.env.SMS_SENDER_ID, recipients: numbers, message }
+        const callback = callbackUrl()
+        if (callback) payload.callback_url = callback // delivery reports
+        const { data } = await axios.post(ARKESEL_URL, payload, {
             headers: { 'api-key': process.env.ARKESEL_API_KEY },
             timeout: 15000
         })
@@ -64,4 +77,4 @@ async function sendSms(recipients, message) {
     }
 }
 
-module.exports = { sendSms, toInternational, isValidNumber }
+module.exports = { sendSms, toInternational, isValidNumber, callbackToken, callbackUrl }

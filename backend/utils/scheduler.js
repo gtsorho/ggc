@@ -9,7 +9,7 @@
 // - Times are server local time: set TZ=Africa/Accra on the container.
 const { Op, UniqueConstraintError } = require('sequelize')
 const db = require('../models')
-const { sendToMembers } = require('./bulkSms')
+const { sendToMembers, createBatch } = require('./bulkSms')
 const followup = require('./followup')
 const notifications = require('./notifications')
 
@@ -103,8 +103,23 @@ function describeWhen(s) {
 
 // Members the schedule goes to (before phone checks)
 async function resolveRecipients(s, now = new Date()) {
-    const attributes = ['id', 'name', 'phone', 'ministry', 'cell', 'department', 'portfolio', 'location', 'dob']
+    const attributes = ['id', 'name', 'phone', 'ministry', 'cell', 'department', 'portfolio', 'location', 'dob', 'member_type']
     switch (s.audience) {
+        case 'members':
+        case 'visitors':
+            return db.member.findAll({ where: { member_type: s.audience === 'visitors' ? 'visitor' : 'member' }, attributes, order: [['name', 'ASC']] })
+        case 'attendees_today': {
+            // Checked in (QR or by hand) to any session dated today
+            const sessions = await db.attendance_session.findAll({ where: { date: localDate(now) }, attributes: ['id'], raw: true })
+            if (!sessions.length) return []
+            const rows = await db.attendance.findAll({
+                where: { attendanceSessionId: { [Op.in]: sessions.map(x => x.id) } },
+                attributes: ['memberId'], raw: true
+            })
+            const where = { id: { [Op.in]: [...new Set(rows.map(r => r.memberId))] } }
+            if (s.audience_value === 'member' || s.audience_value === 'visitor') where.member_type = s.audience_value
+            return db.member.findAll({ where, attributes, order: [['name', 'ASC']] })
+        }
         case 'ministry':
         case 'cell':
         case 'department':
@@ -154,7 +169,8 @@ async function processRun(s, run) {
         if (!body) throw new Error('The schedule has no message (its template may have been deleted).')
 
         const members = await resolveRecipients(s)
-        const result = await sendToMembers(members.map(member => ({ member })), body)
+        const batch = await createBatch('scheduled', run.manual ? `${s.title} (sent now)` : s.title)
+        const result = await sendToMembers(members.map(member => ({ member })), body, { batch })
         counts.recipients = result.recipients
         counts.sent = result.sent
         counts.failed = result.failed

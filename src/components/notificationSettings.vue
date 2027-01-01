@@ -45,6 +45,18 @@
           </div>
           <TemplateField v-model="form.birthday_template" :extra="vars.birthday" :sample="samples.birthday" field-id="nBirthdayMsg" />
         </div>
+        <div class="bday-list">
+          <p class="small fw-semibold mb-1">Birthdays in the next 7 days</p>
+          <p v-if="!upcomingBirthdays.length" class="small text-secondary mb-0">None coming up.</p>
+          <ul v-else>
+            <li v-for="b in upcomingBirthdays" :key="b.id + b.date">
+              <span class="chip" :class="b.in_days === 0 ? 'chip-success' : 'chip-info'">{{ bdayWhen(b) }}</span>
+              <span class="flex-grow-1">{{ b.name }}</span>
+              <span class="small text-secondary">turns {{ b.age }}</span>
+              <span class="small text-secondary text-nowrap">{{ bdaySendNote(b) }}</span>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <!-- Event reminders -->
@@ -163,6 +175,9 @@ export default {
     hasErrors() {
       return ['tithe', 'birthday', 'event'].some(k => unknownVariables(this.form[`${k}_template`] || '', this.vars[k]).length)
     },
+    upcomingBirthdays() {
+      return this.status.birthdays.upcoming || []
+    },
     birthdayNote() {
       const n = this.status.birthdays.today.length
       const who = n ? `${n} birthday${n === 1 ? '' : 's'} today` : 'No birthdays today'
@@ -175,6 +190,20 @@ export default {
     axios.get('/api/attendance/followup', this.auth).then(r => { this.followup = r.data }).catch(() => {})
   },
   methods: {
+    bdayWhen(b) {
+      if (b.in_days === 0) return 'Today'
+      if (b.in_days === 1) return 'Tomorrow'
+      const [y, m, d] = b.date.split('-').map(Number)
+      return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    },
+    bdaySendNote(b) {
+      if (!this.status.settings?.birthday_enabled) return 'Not sending (switched off)'
+      if (b.in_days === 0) {
+        if (this.status.birthdays.sentToday) return 'Sent today'
+        return this.status.birthdays.sendsAt ? `Sends at ${this.status.settings.birthday_time || '07:00'}` : 'Not sent'
+      }
+      return `Sends at ${this.status.settings.birthday_time || '07:00'}`
+    },
     apply(data) {
       const s = data.settings
       this.form = {
@@ -230,6 +259,9 @@ export default {
 </script>
 
 <style scoped>
+.bday-list { margin-top: .7rem; padding-top: .6rem; border-top: 1px dashed var(--ggc-border); }
+.bday-list ul { list-style: none; padding: 0; margin: 0; }
+.bday-list li { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; font-size: .88rem; }
 .notif-item { border: 1px solid var(--ggc-border); border-radius: 12px; padding: .8rem .95rem; margin-bottom: .7rem; }
 .notif-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .notif-title { margin: 0; font-weight: 650; font-size: .92rem; }

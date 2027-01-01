@@ -19,11 +19,12 @@ module.exports = (sequelize, DataTypes) => {
         },
         // Who receives it
         audience: {
-            type: DataTypes.ENUM('all', 'ministry', 'cell', 'department', 'birthdays', 'absentees'),
+            type: DataTypes.ENUM('all', 'members', 'visitors', 'ministry', 'cell', 'department', 'birthdays', 'absentees', 'attendees_today'),
             allowNull: false,
             defaultValue: 'all'
         },
-        // Group name for ministry/cell/department; number of services for absentees
+        // Group name for ministry/cell/department; number of services for absentees;
+        // 'all' | 'member' | 'visitor' for attendees_today
         audience_value: {
             type: DataTypes.STRING(100),
             allowNull: true

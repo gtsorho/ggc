@@ -221,7 +221,7 @@ export default {
           : fmt(last.date)
       }
       return [
-        { label: 'Members', value: d.members.total, note: `${d.members.mapped} on the map`, icon: 'bi-people', color: '#2563eb', bg: '#e8f0fe' },
+        { label: 'Members', value: d.members.counted ?? d.members.total, note: `Not counted: ${d.members.visitors || 0} visitor${d.members.visitors === 1 ? '' : 's'}, ${d.members.klintaps || 0} klintaps`, icon: 'bi-people', color: '#2563eb', bg: '#e8f0fe' },
         { label: 'New this month', value: d.members.newThisMonth, note: new Date().toLocaleDateString('en-GB', { month: 'long' }), icon: 'bi-person-plus', color: '#16a34a', bg: '#e8f7ee' },
         { label: 'Last service', value: last ? last.count : '—', note: lastNote, icon: 'bi-clipboard-check', color: '#7c3aed', bg: '#f1eafe' },
         { label: 'Average attendance', value: avg, note: att.length ? `Over ${att.length} services` : '—', icon: 'bi-graph-up', color: '#d97706', bg: '#fff4d6' }

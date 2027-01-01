@@ -17,7 +17,7 @@ const schema = Joi.object({
     enabled: Joi.boolean().default(true),
     messageTemplateId: Joi.number().integer().positive().allow(null).default(null),
     body: Joi.string().trim().max(612).allow('', null).default(null).label('Message'),
-    audience: Joi.string().valid('all', 'ministry', 'cell', 'department', 'birthdays', 'absentees').required(),
+    audience: Joi.string().valid('all', 'members', 'visitors', 'ministry', 'cell', 'department', 'birthdays', 'absentees', 'attendees_today').required(),
     audience_value: Joi.alternatives(Joi.string().trim().max(100), Joi.number()).allow('', null).default(null),
     schedule_type: Joi.string().valid('weekly', 'once').required(),
     days: Joi.array().items(Joi.number().integer().min(0).max(6)).unique().default([]),
@@ -62,6 +62,10 @@ async function clean(input, { forPreview = false } = {}) {
         const group = await db.group.findOne({ where: { type: out.audience, name } })
         if (!group) throw fail(`There is no ${out.audience} called "${name}"`)
         out.audience_value = group.name
+    } else if (out.audience === 'attendees_today') {
+        const who = String(value.audience_value || 'all')
+        if (!['all', 'member', 'visitor'].includes(who)) throw fail('Choose everyone, members or visitors')
+        out.audience_value = who
     } else if (out.audience === 'absentees') {
         const n = Number(value.audience_value)
         if (!Number.isInteger(n) || n < 1 || n > 10) throw fail('Number of missed services must be between 1 and 10')

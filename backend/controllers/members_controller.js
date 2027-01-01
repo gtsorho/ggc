@@ -6,8 +6,16 @@ require('dotenv').config()
 const path = require('path');
 const axios = require('axios');
 const { issueDevice } = require('../utils/device')
-const { sendSms } = require('../utils/sms')
+const { sendTexts, createBatch } = require('../utils/bulkSms')
+const { normalizePhone } = require('../utils/phone')
 const { joiPhone } = require('../utils/phone')
+
+// Member whose first or second phone matches (for linking a sent SMS to them)
+async function findByPhone(phone) {
+    const normalized = normalizePhone(phone)
+    if (!normalized) return null
+    return db.member.findOne({ where: { [Op.or]: [{ phone: normalized }, { phone_two: normalized }] } })
+}
 
 
 // Optional fields: emergency contact, date joined, portfolio
@@ -62,6 +70,7 @@ module.exports = {
                 location: Joi.string().required(),
                 profession: Joi.string().trim().max(100).required().label('Profession').messages({ 'string.empty': 'Profession is required', 'any.required': 'Profession is required' }),
                 ...extraFields(),
+                member_type: Joi.string().valid('member', 'visitor').default('member'),
                 latitude: Joi.number().min(-90).max(90).allow(null),
                 longitude: Joi.number().min(-180).max(180).allow(null)
             })
@@ -84,11 +93,16 @@ module.exports = {
             'department': req.body.department,
             'latitude': req.body.latitude ?? null,
             'longitude': req.body.longitude ?? null,
+            'member_type': validate.value.member_type,
             ...extraValues(validate.value),
         }
         if (!member.date_joined) member.date_joined = today()
-        // Portfolio is set by church staff, not on the public sign-up page
-        if (registerDevice) member.portfolio = null
+        // Portfolio is set by church staff, not on the public sign-up page.
+        // There the person chooses member or visitor (member if not given).
+        if (registerDevice) {
+            member.portfolio = null
+            if (req.body.member_type !== 'visitor') member.member_type = 'member'
+        }
 
         member = await db.member.create(member)
 
@@ -113,7 +127,8 @@ module.exports = {
                 cell: Joi.string().allow(null),
                 location: Joi.string().allow(null),
                 profession: Joi.string().trim().max(100).label('Profession').messages({ 'string.empty': 'Profession is required', 'string.base': 'Profession is required' }),
-                ...extraFields()
+                ...extraFields(),
+                member_type: Joi.string().valid('member', 'visitor')
             }).unknown(true)
             return schema.validate(member)
         }
@@ -131,6 +146,7 @@ module.exports = {
             'ministry': req.body.ministry,
             'cell': req.body.cell,
             'department': req.body.department,
+            'member_type': validate.value.member_type,
             ...extraValues(validate.value)
         }
 
@@ -141,6 +157,18 @@ module.exports = {
         res.send(member)
     }, 
     // Admin sets/moves/clears a member's map pin. Send nulls to remove it.
+    // Visitor -> member (joining today) or back to visitor
+    setType: async (req, res) => {
+        const { value, error } = Joi.object({ member_type: Joi.string().valid('member', 'visitor').required() }).validate(req.body || {})
+        if (error) return res.status(400).send('Type must be member or visitor')
+        const member = await db.member.findByPk(req.params.id)
+        if (!member) return res.status(404).send('Member not found')
+        if (member.member_type === 'visitor' && value.member_type === 'member') member.date_joined = today()
+        member.member_type = value.member_type
+        await member.save()
+        res.send(member)
+    },
+
     setLocation: async (req, res) => {
         const schema = Joi.object({
             latitude: Joi.number().min(-90).max(90).allow(null).required(),
@@ -201,8 +229,12 @@ module.exports = {
     },
     // Errors (with Arkesel's reason) go to the error handler in server.js,
     // which sends the message text so the page can show it in a toast
+    // Single SMS (older clients); recorded in the delivery history like the rest
     sendMessage: async (req, res) => {
-        const data = await sendSms(req.body.recipient, req.body.message)
-        res.send({ ...data, message: 'Message sent successfully' })
+        const member = req.body.recipient ? await findByPhone(req.body.recipient) : null
+        const batch = await createBatch('manual', String(req.body.message || '').slice(0, 60), req.auth && req.auth.username)
+        const result = await sendTexts([{ member, name: member && member.name, phone: req.body.recipient, text: req.body.message }], { batch })
+        if (!result.sent) throw Object.assign(new Error(result.error || 'Message not sent'), { status: 400, expose: true })
+        res.send({ message: 'Message sent successfully', batchId: batch.id })
     }
 }   

@@ -9,7 +9,7 @@
 const { Op } = require('sequelize')
 const db = require('../models')
 const { renderTemplate } = require('./messageTemplate')
-const { sendSms } = require('./sms')
+const { sendToMembers, createBatch } = require('./bulkSms')
 
 const HOUR = 60 * 60 * 1000
 let running = false
@@ -151,6 +151,7 @@ async function runFollowup({ send = true, force = false } = {}) {
 
         const n = Number(config.missed_count) || 3
         const latestSessionId = sessions.length ? sessions[0].id : null
+        let batch = null
         for (const { member, alreadyAlerted } of absentees) {
             if (alreadyAlerted) continue
             const record = { memberId: member.id, attendanceSessionId: latestSessionId, missed: n }
@@ -159,13 +160,13 @@ async function runFollowup({ send = true, force = false } = {}) {
                 summary.skipped++
                 continue
             }
-            try {
-                await sendSms(member.phone, renderTemplate(template.body, member))
+            batch = batch || await createBatch('followup', `Missed ${n} services`)
+            const result = await sendToMembers([{ member }], template.body, { batch })
+            if (result.sent) {
                 await db.absence_alert.create({ ...record, status: 'sent' })
                 summary.sent++
-            } catch (error) {
-                const message = String((error && error.message) || error).slice(0, 500)
-                await db.absence_alert.create({ ...record, status: 'failed', error: message })
+            } else {
+                await db.absence_alert.create({ ...record, status: 'failed', error: String(result.error || 'Not sent').slice(0, 500) })
                 summary.failed++
             }
         }

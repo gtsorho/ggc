@@ -121,7 +121,10 @@
           </div>
           <div :class="needsValue ? 'col-md-6' : 'col-12'">
             <select v-model="form.audience" class="form-select form-select-sm" aria-label="Recipients">
-              <option value="all">All members</option>
+              <option value="all">Everyone (members and visitors)</option>
+              <option value="members">Members only</option>
+              <option value="visitors">Visitors only</option>
+              <option value="attendees_today">People who checked in that day</option>
               <option value="ministry">A ministry</option>
               <option value="cell">A cell</option>
               <option value="department">A department</option>
@@ -133,6 +136,13 @@
             <select v-model="form.audience_value" class="form-select form-select-sm" :aria-label="`Choose a ${form.audience}`">
               <option :value="null" disabled>Choose a {{ form.audience }}…</option>
               <option v-for="g in groups[form.audience] || []" :key="g" :value="g" class="text-capitalize">{{ g }}</option>
+            </select>
+          </div>
+          <div class="col-md-6" v-if="form.audience === 'attendees_today'">
+            <select v-model="form.audience_value" class="form-select form-select-sm" aria-label="Who among those who checked in">
+              <option value="all">Everyone who checked in</option>
+              <option value="member">Members who checked in</option>
+              <option value="visitor">Visitors who checked in</option>
             </select>
           </div>
           <div class="col-md-6" v-if="form.audience === 'absentees'">
@@ -188,7 +198,7 @@
                   <i class="bi bi-people"></i>
                   <strong>{{ preview.reachable }}</strong> will get it
                   <span v-if="preview.total !== preview.reachable" class="text-secondary">({{ preview.total - preview.reachable }} of {{ preview.total }} have no valid phone)</span>
-                  <span v-if="form.audience === 'birthdays' || form.audience === 'absentees'" class="text-secondary"> today. This changes from day to day.</span>
+                  <span v-if="['birthdays', 'absentees', 'attendees_today'].includes(form.audience)" class="text-secondary"> today. This changes from day to day.</span>
                 </div>
                 <div v-if="preview.names.length" class="small text-secondary mt-1 text-truncate">{{ preview.names.join(', ') }}<span v-if="preview.total > preview.names.length">…</span></div>
                 <div v-if="preview.sample" class="sample mt-2">
@@ -296,7 +306,7 @@ export default {
     },
     unknown() { return this.form.source === 'custom' ? unknownVariables(this.form.body || '') : [] },
     parts() { return smsParts(this.form.body || '') },
-    needsValue() { return ['ministry', 'cell', 'department', 'absentees'].includes(this.form.audience) },
+    needsValue() { return ['ministry', 'cell', 'department', 'absentees', 'attendees_today'].includes(this.form.audience) },
     payload() {
       const f = this.form
       return {
@@ -325,7 +335,7 @@ export default {
     },
     'form.audience'(audience, old) {
       if (audience === old) return
-      this.form.audience_value = audience === 'absentees' ? 3 : null
+      this.form.audience_value = audience === 'absentees' ? 3 : audience === 'attendees_today' ? 'all' : null
     }
   },
   created() {
@@ -523,7 +533,12 @@ export default {
         case 'department': return `${s.audience_value} department`
         case 'birthdays': return 'Birthdays that day'
         case 'absentees': return `Missed the last ${s.audience_value} services`
-        default: return 'All members'
+        case 'members': return 'Members only'
+        case 'visitors': return 'Visitors only'
+        case 'attendees_today': return { member: 'Members', visitor: 'Visitors' }[s.audience_value]
+          ? `${{ member: 'Members', visitor: 'Visitors' }[s.audience_value]} who checked in that day`
+          : 'Everyone who checked in that day'
+        default: return 'Everyone'
       }
     },
     runLabel(r) {

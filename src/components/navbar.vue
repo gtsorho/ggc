@@ -184,6 +184,7 @@ export default {
           groups: 'Departments, Ministries & Cells',
           templates: 'Message Templates',
           schedules: 'Scheduled Messages',
+          messages: 'Message Reports',
           settings: 'Settings'
         }
         return titles[this.activeRoute] || 'GGC'
@@ -316,6 +317,7 @@ export default {
             this.searchByText = false
             break;
           case 'schedules':
+          case 'messages':
           case 'overview':
               this.searchByDate = false
               this.searchByText = false

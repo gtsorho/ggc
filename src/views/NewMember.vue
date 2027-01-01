@@ -18,6 +18,15 @@
                 <div class="col-12">
                     <p class="form-section-title"><i class="bi bi-person-vcard"></i> Important</p>
                 </div>
+                <div class="col-12 my-2">
+                    <span class="form-label d-block">I am joining as <span class="text-danger">*</span></span>
+                    <div class="btn-group w-100" role="group" aria-label="Member or visitor">
+                        <input type="radio" class="btn-check" id="nmTypeMember" value="member" v-model="member.member_type">
+                        <label class="btn btn-outline-primary" for="nmTypeMember"><i class="bi bi-person-check me-1"></i> Member</label>
+                        <input type="radio" class="btn-check" id="nmTypeVisitor" value="visitor" v-model="member.member_type">
+                        <label class="btn btn-outline-primary" for="nmTypeVisitor"><i class="bi bi-person-walking me-1"></i> Visitor</label>
+                    </div>
+                </div>
                 <div class="col-md-6 my-2">
                     <label for="nmName" class="form-label">Name <span class="text-danger">*</span></label>
                     <input type="text" required v-model="member.name" class="form-control form-control-sm" id="nmName" placeholder="john doe">
@@ -166,6 +175,7 @@ export default {
         },
         emptyMember(){
             return {
+                member_type:'member',
                 name:null,
                 location:null,
                 phone:null,

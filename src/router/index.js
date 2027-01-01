@@ -20,6 +20,7 @@ import Groups from '@/views/Groups.vue'
 import Templates from '@/views/Templates.vue'
 import Overview from '@/views/Overview.vue'
 import Schedules from '@/views/Schedules.vue'
+import MessageReports from '@/views/MessageReports.vue'
 import { getToken, loadUser, isAdmin, homeRoute } from '@/utils/auth'
 
 const router = createRouter({
@@ -124,6 +125,11 @@ const router = createRouter({
           path: 'schedules',
           name: 'schedules',
           component: Schedules
+        },
+        {
+          path: 'messages',
+          name: 'messages',
+          component: MessageReports
         },
         {
           path: 'settings',

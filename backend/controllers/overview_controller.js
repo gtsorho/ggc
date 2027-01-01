@@ -47,7 +47,7 @@ module.exports = {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
         const members = await db.member.findAll({
-            attributes: ['id', 'name', 'phone', 'dob', 'ministry', 'cell', 'department', 'latitude', 'date_joined', 'createdAt'],
+            attributes: ['id', 'name', 'phone', 'dob', 'ministry', 'cell', 'department', 'latitude', 'date_joined', 'createdAt', 'member_type', 'profession'],
             order: [['createdAt', 'DESC']],
             raw: true
         })
@@ -90,9 +90,18 @@ module.exports = {
             .sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name))
             .slice(0, 10)
 
+        // The Members card leaves out visitors and anyone whose profession is "klintaps"
+        const isVisitor = m => m.member_type === 'visitor'
+        const isKlintaps = m => String(m.profession || '').trim().toLowerCase() === 'klintaps'
+        const visitors = members.filter(isVisitor).length
+        const klintaps = members.filter(m => !isVisitor(m) && isKlintaps(m)).length
+
         res.json({
             members: {
                 total: members.length,
+                counted: members.length - visitors - klintaps,
+                visitors,
+                klintaps,
                 newThisMonth: members.filter(m => joined(m) >= monthStart).length,
                 mapped: members.filter(m => m.latitude !== null && m.latitude !== undefined).length,
                 recent: members.slice(0, 5).map(m => ({ id: m.id, name: m.name, ministry: m.ministry, createdAt: m.date_joined || m.createdAt })),

@@ -109,6 +109,7 @@ export default {
               { route: 'groups', label: 'Groups', icon: 'bi-diagram-3' },
               { route: 'templates', label: 'Message Templates', icon: 'bi-chat-left-text' },
               { route: 'schedules', label: 'Scheduled Messages', icon: 'bi-alarm' },
+              { route: 'messages', label: 'Message Reports', icon: 'bi-envelope-check' },
               { route: 'events', label: 'Events', icon: 'bi-calendar2-event' },
             ]
           },

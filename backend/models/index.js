@@ -21,6 +21,8 @@ const scheduled_message = require('./scheduled_message')
 const scheduled_message_run = require('./scheduled_message_run')
 const notification_setting = require('./notification_setting')
 const notification_log = require('./notification_log')
+const sms_batch = require('./sms_batch')
+const sms_message = require('./sms_message')
 
 
 
@@ -66,6 +68,8 @@ db.scheduled_message = scheduled_message(sequelize, DataTypes)
 db.scheduled_message_run = scheduled_message_run(sequelize, DataTypes)
 db.notification_setting = notification_setting(sequelize, DataTypes)
 db.notification_log = notification_log(sequelize, DataTypes)
+db.sms_batch = sms_batch(sequelize, DataTypes)
+db.sms_message = sms_message(sequelize, DataTypes)
 
 
 
@@ -113,6 +117,12 @@ db.message_template.hasMany(db.scheduled_message, { onDelete: 'SET NULL' })
 db.scheduled_message.belongsTo(db.message_template)
 db.scheduled_message.hasMany(db.scheduled_message_run, { onDelete: 'CASCADE' })
 db.scheduled_message_run.belongsTo(db.scheduled_message)
+
+// SMS delivery history: one batch per send, one message per recipient
+db.sms_batch.hasMany(db.sms_message, { onDelete: 'CASCADE' })
+db.sms_message.belongsTo(db.sms_batch)
+db.member.hasMany(db.sms_message, { onDelete: 'SET NULL' })
+db.sms_message.belongsTo(db.member)
 
 
 // Create the initial admin user from .env if it doesn't exist yet

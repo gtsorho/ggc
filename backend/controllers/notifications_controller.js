@@ -28,6 +28,7 @@ const LABELS = { tithe: 'tithe receipt', birthday: 'birthday', event: 'event rem
 async function status(settings) {
     const now = new Date()
     const birthdays = await notifications.todaysBirthdays(now)
+    const nextBirthdays = await notifications.upcomingBirthdays(now, 7)
     const sendAt = notifications.birthdayTimeToday(settings, now)
     const birthdaysDone = settings.birthday_last_date === notifications.localDate(now)
 
@@ -47,7 +48,8 @@ async function status(settings) {
             today: birthdays.map(m => m.name),
             // when today's go out, or null if already sent / time passed
             sendsAt: !birthdaysDone && sendAt > now ? sendAt : null,
-            sentToday: birthdaysDone
+            sentToday: birthdaysDone,
+            upcoming: nextBirthdays
         },
         events: upcoming.map(e => ({
             id: e.id,

@@ -61,8 +61,26 @@
             <button type="button" class="btn btn-sm btn-outline-warning"
                     :disabled="sending || !canSend" @click="sendMessage">
                 <span v-if="sending" class="spinner-border spinner-border-sm me-1"></span>
-                {{ sending ? `Sending ${progress}/${selectedMembers.length}…` : 'Send message' }}
+                {{ sending ? 'Sending…' : 'Send message' }}
             </button>
+        </div>
+
+        <!-- Delivery of the last send -->
+        <div v-if="lastBatch" class="delivery-box">
+            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <strong class="small">Last send: {{ lastBatch.counts.total }} message{{ lastBatch.counts.total === 1 ? '' : 's' }}</strong>
+                <router-link :to="{ name: 'messages', query: { batch: lastBatch.id } }" class="small">Full report</router-link>
+            </div>
+            <div class="delivery-bar mt-2" role="img" :aria-label="deliveryAria">
+                <span v-for="seg in deliverySegments" :key="seg.key" :class="`seg-${seg.key}`" :style="{ width: seg.pct + '%' }"></span>
+            </div>
+            <div class="small mt-1 d-flex flex-wrap gap-3">
+                <span v-if="lastBatch.counts.pending"><span class="dot seg-pending"></span>{{ lastBatch.counts.pending }} sending</span>
+                <span><span class="dot seg-sent"></span>{{ lastBatch.counts.sent }} sent</span>
+                <span><span class="dot seg-delivered"></span>{{ lastBatch.counts.delivered }} delivered</span>
+                <span v-if="lastBatch.counts.failed" class="text-danger"><span class="dot seg-failed"></span>{{ lastBatch.counts.failed }} failed</span>
+                <span v-if="lastBatch.counts.skipped" class="text-secondary"><span class="dot seg-skipped"></span>{{ lastBatch.counts.skipped }} skipped</span>
+            </div>
         </div>
     </div>
 </template>
@@ -76,7 +94,8 @@ export default {
     data() {
         return {
             sending: false,
-            progress: 0,
+            lastBatch: null,   // { id, counts } of the last send, refreshed while sending
+            pollTimer: null,
             message: '',
             previewIndex: 0,
             hardLimit: 612, // 4 SMS parts
@@ -89,11 +108,25 @@ export default {
             savingTemplate: false,
         }
     },
+    beforeUnmount() {
+        clearTimeout(this.pollTimer)
+    },
     created() {
         this.token = getToken()
         this.loadTemplates()
     },
     computed: {
+        deliverySegments() {
+            const c = this.lastBatch ? this.lastBatch.counts : null
+            if (!c || !c.total) return []
+            return ['delivered', 'sent', 'pending', 'failed', 'skipped']
+                .map(key => ({ key, pct: (c[key] / c.total) * 100 }))
+                .filter(x => x.pct > 0)
+        },
+        deliveryAria() {
+            const c = this.lastBatch ? this.lastBatch.counts : {}
+            return `${c.delivered || 0} delivered, ${c.sent || 0} sent, ${c.pending || 0} sending, ${c.failed || 0} failed, ${c.skipped || 0} skipped`
+        },
         // {something} that isn't a known variable — blocks sending so members
         // never receive a literal "{frist_name}"
         unknownVariables() {
@@ -190,40 +223,59 @@ export default {
             const n = this.selectedMembers.length
             this.previewIndex = ((this.previewIndex + delta) % n + n) % n
         },
+        // Sends to all selected members as one batch; the server personalises
+        // each message and records its delivery status.
         async sendMessage() {
             const members = [...this.selectedMembers]
+            if (!confirm(`Send this message to ${members.length} member${members.length === 1 ? '' : 's'}? This uses SMS credit.`)) return
             this.sending = true
-            this.progress = 0
-
-            // One request per member so each gets their personalised text.
-            // allSettled: one bad number shouldn't stop everyone else's message.
-            const results = await Promise.allSettled(members.map(member =>
-                axios.post('/api/members/send', {
-                    recipient: member.phone,
-                    message: this.render(member),
-                }, this.authHeaders()).finally(() => { this.progress++ })
-            ))
-
-            const failed = results
-                .map((r, i) => ({ r, member: members[i] }))
-                .filter(x => x.r.status === 'rejected')
-            const sent = members.length - failed.length
-
-            if (sent) this.$toast.success(`Message sent to ${sent} member${sent === 1 ? '' : 's'}`)
-            if (failed.length) {
-                const first = failed[0]
-                const reason = first.r.reason && first.r.reason.response && first.r.reason.response.data
-                const why = typeof reason === 'string' ? reason : (reason && reason.message) || 'failed'
-                const others = failed.length > 1 ? ` (+${failed.length - 1} more)` : ''
-                this.$toast.error(`Not sent to ${first.member.name}${others}: ${why}`, 9000)
+            try {
+                const { data } = await axios.post('/api/sms/send', {
+                    memberIds: members.map(m => m.id),
+                    body: this.message.trim()
+                }, this.authHeaders())
+                this.lastBatch = { id: data.batchId, counts: { total: data.total, pending: data.total, sent: 0, delivered: 0, failed: 0, skipped: 0 } }
+                this.$toast.info(`Sending to ${data.total} member${data.total === 1 ? '' : 's'}…`)
+                this.message = ''
+                this.pollBatch(0)
+            } catch (error) {
+                this.$toast.error(error)
+                this.sending = false
             }
-            if (!failed.length) this.message = ''
-            this.sending = false
+        },
+        // Follows the batch until everything is handed over, then a little longer for delivery reports
+        async pollBatch(round) {
+            clearTimeout(this.pollTimer)
+            if (!this.lastBatch) return
+            try {
+                const { data } = await axios.get(`/api/sms/batches/${this.lastBatch.id}`, this.authHeaders())
+                this.lastBatch = { id: data.batch.id, counts: data.counts }
+                const c = data.counts
+                if (this.sending && !c.pending) {
+                    this.sending = false
+                    if (c.failed || c.skipped) {
+                        this.$toast.error(`${c.sent + c.delivered} sent, ${c.failed} failed, ${c.skipped} skipped. See the report for details.`, 9000)
+                    } else {
+                        this.$toast.success(`Message sent to ${c.sent + c.delivered} member${c.sent + c.delivered === 1 ? '' : 's'}`)
+                    }
+                }
+            } catch (e) { /* keep trying */ }
+            // every 2s while sending, then every 15s for 5 minutes to pick up delivery reports
+            const stillSending = this.sending
+            if (stillSending || round < 20) this.pollTimer = setTimeout(() => this.pollBatch(stillSending ? round : round + 1), stillSending ? 2000 : 15000)
         },
     },
 }
 </script>
 <style scoped>
+.delivery-box { border: 1px solid var(--ggc-border); border-radius: 10px; padding: .65rem .8rem; }
+.delivery-bar { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: #eef1f6; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
+.seg-delivered { background: #16a34a; }
+.seg-sent { background: #60a5fa; }
+.seg-pending { background: #cbd5e1; }
+.seg-failed { background: #dc2626; }
+.seg-skipped { background: #f59e0b; }
 .var-chip {
     border: 1px solid var(--ggc-border);
     background: var(--ggc-surface-2);
